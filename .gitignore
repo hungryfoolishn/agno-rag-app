@@ -1,0 +1,19 @@
+# secrets
+.env
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# node
+node_modules/
+dist/
+
+# vendored third-party repo (clone separately, see README)
+weknora/
+
+# misc
+.DS_Store
+*.log

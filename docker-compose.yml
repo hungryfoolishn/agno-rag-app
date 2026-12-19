@@ -1,0 +1,34 @@
+services:
+  backend:
+    build: ./backend
+    container_name: agno-backend
+    ports:
+      - "8061:8080"
+    env_file: .env
+    environment:
+      - SQLITE_PATH=/data/agno_app.db
+    volumes:
+      - backend-data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - default
+      - weknora
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    container_name: agno-frontend
+    ports:
+      - "8060:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+networks:
+  weknora:
+    external: true
+    name: weknora_WeKnora-network
+
+volumes:
+  backend-data:
