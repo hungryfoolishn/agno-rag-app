@@ -3,6 +3,7 @@
 RAG 上下文通过 contextvar 在请求内传递：
   - agent 工具函数检索后把结构化引用写入 ctx["citations"]（SSE 展示用）
   - 检索过程记录为 Langfuse tool span
+  - DI_ENABLED 时检索走 Document Intelligence 编排器（模式由服务端配置决定）
 """
 import contextvars
 
@@ -28,10 +29,59 @@ SYSTEM_PROMPT = (
 
 
 async def weknora_search(query: str, match_count: int = 5) -> str:
-    """在 WeKnora 知识库中检索与 query 相关的文档片段。返回编号片段列表，可直接用于回答。"""
+    """在知识库中检索与 query 相关的文档片段（带引用编号）。
+
+    DI_ENABLED 时走检索编排器（native/tag_scoped/profile_scoped/profile_augmented），
+    否则退回 knowledge-search 全库检索。"""
     ctx = rag_ctx.get()
     top_k = min(match_count or 5, settings.weknora_top_k)
     with tracing.tool_span("weknora_search", query) as span:
+        try:
+            from .document_intelligence.config import DI_ENABLED, DI_RETRIEVAL_MODE
+            from .document_intelligence.contracts import RetrievalMode
+        except ImportError:
+            DI_ENABLED = False
+
+        if DI_ENABLED:
+            try:
+                from .document_intelligence.database import get_session
+                from .document_intelligence.retrieval.orchestrator import RetrievalOrchestrator
+
+                s = get_session()
+                try:
+                    orch = RetrievalOrchestrator(weknora_client)
+                    result = await orch.retrieve(s, query,
+                                                 requested_mode=RetrievalMode(DI_RETRIEVAL_MODE),
+                                                 top_k=top_k)
+                finally:
+                    s.close()
+                if ctx is not None:
+                    for ev in result.evidences:
+                        ctx["citations"].append({
+                            "source": ev.knowledge_title or "知识库",
+                            "content": ev.content[:300],
+                            "score": ev.score,
+                            "chunk_id": ev.chunk_id,
+                            "knowledge_id": ev.knowledge_id,
+                        })
+                    for i, c in enumerate(ctx["citations"], start=1):
+                        c["index"] = i
+                    if not result.evidences:
+                        ctx["rag_error"] = f"检索无结果（{result.status.value}）"
+                        return "（知识库中没有检索到相关内容。请根据你的自身知识回答，不要编造引用。）"
+                tracing.update(span, output={
+                    "mode": result.plan.effective_mode,
+                    "status": result.status.value,
+                    "evidences": len(result.evidences),
+                    "candidates": len(result.plan.candidates)})
+                parts = [f"[{ev.citation_no}] 来源: {ev.knowledge_title}\n{ev.content}"
+                         for ev in result.evidences]
+                return "\n\n".join(parts)
+            except Exception as e:
+                logger = __import__("logging").getLogger(__name__)
+                logger.warning("DI 检索失败，降级全库检索: %s", e)
+
+        # 原始路径：knowledge-search 全库检索
         try:
             hits = await weknora_client.search(
                 query, kb_ids=ctx.get("kb_ids") if ctx else None, match_count=top_k

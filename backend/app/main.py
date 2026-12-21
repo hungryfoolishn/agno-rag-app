@@ -13,6 +13,7 @@ from . import tracing
 from .agent import build_agent, rag_ctx
 from .config import settings, RAG_ENABLED, TRACE_ENABLED
 from .sessions import SessionStore
+from .document_intelligence import config as di_config
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 logger = logging.getLogger(__name__)
@@ -24,11 +25,22 @@ store: SessionStore | None = None
 async def lifespan(app: FastAPI):
     global store
     store = SessionStore(settings.sqlite_path)
+    if di_config.DI_ENABLED:
+        try:
+            from .document_intelligence.database import init_schema
+            init_schema()
+            logger.info("Document Intelligence schema ready")
+        except Exception as e:
+            logger.error("DI init failed (DI features degraded): %s", e)
     yield
     tracing.flush()
 
 
 app = FastAPI(title="Agno-Langfuse-WeKnora Backend", lifespan=lifespan)
+if di_config.DI_ENABLED:
+    from .document_intelligence.api import router as di_router
+
+    app.include_router(di_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
