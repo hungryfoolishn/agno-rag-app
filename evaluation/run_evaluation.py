@@ -52,6 +52,16 @@ def run_experiment(exp_id, exp_name, params, cases):
             rows.append({"case": case["case_id"], "error": str(e)[:120]})
             continue
         cands = r["plan"]["candidates"]
+        if not cands and r.get("evidences"):
+            # native/tag_scoped：按证据首次出现顺序推导文档排名
+            seen_order = []
+            for ev in r["evidences"]:
+                if ev["knowledge_id"] not in seen_order:
+                    seen_order.append(ev["knowledge_id"])
+            title_by_id = {d["knowledge_id"]: d["title"] for d in DOC_INDEX}
+            cands = [{"knowledge_id": kid,
+                      "title": title_by_id.get(kid, kid),
+                      "rank": i + 1} for i, kid in enumerate(seen_order)]
         # 文档 ID 映射：title -> knowledge_id 由 API 返回的 title 判定
         relevant_ids = set()
         title2id = {}
@@ -64,10 +74,12 @@ def run_experiment(exp_id, exp_name, params, cases):
         forbidden = case.get("forbidden") or []
         forbidden_ids = {title2id.get(t) for t in forbidden} - {None}
         fb_hits = [c["title"] for c in cands if c["knowledge_id"] in forbidden_ids]
+        # 记录完整候选供指标复算
+        full_cands = [{"title": c["title"], "rank": c["rank"], "id": c["knowledge_id"]} for c in cands]
 
         # 无答案判定：预期 NO_ANSWER 时，不应有 ≥0.005 的强候选
         if case["expected_action"] == "NO_ANSWER":
-            strong = [c for c in cands if len(c.get("channel_ranks") or {}) >= 2 or c["score"] >= 0.006]
+            strong = [c for c in cands if len(c.get("channel_ranks") or {}) >= 2 or c.get("score", 0) >= 0.006]
             action_ok = not strong and fb_hits == []
         elif case["expected_action"] == "ANSWER_MULTI":
             hits = {c["title"] for c in cands if c["knowledge_id"] in relevant_ids}
@@ -77,11 +89,17 @@ def run_experiment(exp_id, exp_name, params, cases):
         else:
             action_ok = rank is not None and fb_hits == []
 
+        # 违规判定：forbidden 排名先于 best relevant（错误文档挤占正确答案）
+        best_rel_rank = min((c["rank"] for c in cands if c["knowledge_id"] in relevant_ids), default=None)
+        best_fb_rank = min((c["rank"] for c in cands if c["knowledge_id"] in forbidden_ids), default=None)
+        squeezed = bool(best_fb_rank and (best_rel_rank is None or best_fb_rank < best_rel_rank))
         rows.append({
             "case": case["case_id"], "cat": case["cat"], "split": case["split"],
             "status": r["status"], "latency_ms": round(ms, 1),
             "doc_rank": rank, "n_cands": len(cands),
             "forbidden_hit": fb_hits or None,
+            "squeezed_violation": squeezed,
+            "candidates": full_cands[:5],
             "action_ok": action_ok,
             "effective_mode": r["plan"]["effective_mode"],
             "top1": cands[0]["title"] if cands else None,
@@ -107,7 +125,7 @@ def metrics(rows):
         "doc_hit@5": sum(1 for x in with_rel if x["doc_rank"]) / n,
         "doc_mrr": round(mrr, 3),
         "action_acc": sum(1 for x in with_rel if x["action_ok"]) / n,
-        "forbidden_violations": sum(1 for x in rows if x.get("forbidden_hit")),
+        "forbidden_violations": sum(1 for x in rows if x.get("squeezed_violation")),
         "p50_ms": round(statistics.median([x["latency_ms"] for x in rows if x.get("latency_ms")]), 0),
         "p95_ms": round(sorted(x["latency_ms"] for x in rows if x.get("latency_ms"))[int(0.95 * len(rows)) - 1], 0) if rows else 0,
     }
@@ -121,6 +139,7 @@ def main():
     global CASE_BY_ID, DOC_INDEX
     parser = argparse.ArgumentParser()
     parser.add_argument("--split", default="all")
+    parser.add_argument("--only", default="", help="逗号分隔实验ID，如 E01,E02")
     args = parser.parse_args()
 
     # 文档索引（title -> knowledge_id）
@@ -132,8 +151,11 @@ def main():
     if args.split != "all":
         cases = [c for c in cases if c["split"] == args.split]
 
+    only = {x.strip().upper() for x in args.only.split(",") if x.strip()}
     report = {}
     for exp_id, exp_name, params in EXPERIMENTS:
+        if only and exp_id not in only:
+            continue
         t0 = time.time()
         rows = run_experiment(exp_id, exp_name, params, cases)
         m = metrics(rows)

@@ -1,6 +1,6 @@
 # IMPLEMENTATION STATUS — Document Intelligence V1.0
 
-最后更新：2026-12-21（Phase 5 主体完成，HEAD 42144f2）
+最后更新：2026-12-21（全部 Phase 完成，最终报告见 FINAL_REPORT.md）
 
 ## 阶段进度
 
@@ -12,8 +12,8 @@
 | 3 Studio 前端 | ✅ | 42144f2 |
 | 4 AI Enrichment | ✅ | 42144f2（10/10 文档已富化发布） |
 | 5 Document-Level Retrieval | ✅ | 42144f2（4 模式全部 SUCCESS） |
-| 6 Retrieval Validation Lab | ✅ 页面完成 | 待截图验收 |
-| 7 Evaluation | 🔄 进行中 | golden dataset 待建，E01-E07 待跑 |
+| 6 Retrieval Validation Lab | ✅ | 11 张截图 0 控制台错误 |
+| 7 Evaluation | ✅ | 60 case 数据集，E01-E07 五轮真实实验，维护实验 8 项 |
 | 8 Deployment & Final Review | ⬜ | 部署已实现在容器中，最终报告待写 |
 
 ## 已确认事实（新增）

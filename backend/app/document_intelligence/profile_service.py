@@ -29,7 +29,7 @@ def get_profile(s: Session, document_id: str) -> dict | None:
         DiDocumentAttribute.document_id == document_id)).scalars().all()}
     payload = dict(prof.payload or {})
     payload["document_id"] = document_id
-    payload.setdefault("status", prof.status)
+    payload["status"] = prof.status  # 以数据库状态为准（发布后不再是 DRAFT）
     payload["source_status"] = prof.source_status
     payload["attributes"] = {**(payload.get("attributes") or {}), **attrs}
     payload["published_version_id"] = prof.published_version_id

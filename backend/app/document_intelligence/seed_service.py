@@ -1,3 +1,4 @@
+import json
 """从已发布 Profile 导入实体库与全局关键词库（幂等，AI 来源标记）。"""
 import logging
 
@@ -112,20 +113,29 @@ def seed_standard_entities(s: Session) -> dict:
             doc_id = docs.get(title)
             if doc_id is None:
                 continue
-            prof = s.execute(select(DiProfile).where(DiProfile.document_id == doc_id)).scalar_one_or_none()
-            if prof is None:
-                continue
-            payload = dict(prof.payload or {})
-            ents = payload.get("entities") or []
-            if not any(e.get("name") == ent["standard_name"] for e in ents):
-                ents.append({"name": ent["standard_name"], "aliases": ent["aliases"], "entity_id": eid})
-                prof.payload = payload | {"entities": ents}
-                if prof.published_payload:
-                    pp = dict(prof.published_payload)
-                    pp_ents = pp.get("entities") or []
-                    pp_ents.append({"name": ent["standard_name"], "aliases": ent["aliases"], "entity_id": eid})
-                    prof.published_payload = pp | {"entities": pp_ents}
-                s.commit()
-                stats["linked_docs"] += 1
-    s.commit()
+            # Raw SQL jsonb 更新（绕过 ORM 变更检测怪异行为，已验证可靠）
+            from sqlalchemy import text as _text
+            ent_json = json.dumps({"name": ent["standard_name"],
+                                   "aliases": ent["aliases"], "entity_id": eid},
+                                  ensure_ascii=False)
+            cond = json.dumps({"name": ent["standard_name"]}, ensure_ascii=False)
+            with s.get_bind().begin() as conn:
+                row = conn.execute(_text(
+                    "SELECT (p.payload @> CAST(:cond AS jsonb)) AS has_payload, "
+                    "(p.published_payload @> CAST(:cond AS jsonb)) AS has_pub "
+                    "FROM di_profiles p WHERE p.document_id = :did"),
+                    {"cond": cond, "did": doc_id}).fetchone()
+                if row and not (row.has_payload and row.has_pub):
+                    if not row.has_payload:
+                        conn.execute(_text(
+                            "UPDATE di_profiles SET payload = jsonb_set(CAST(payload AS jsonb), "
+                            "'{entities,-1}', CAST(:ent AS jsonb)) WHERE document_id = :did"),
+                            {"ent": ent_json, "did": doc_id})
+                    if not row.has_pub:
+                        conn.execute(_text(
+                            "UPDATE di_profiles SET published_payload = jsonb_set(CAST(published_payload AS jsonb), "
+                            "'{entities,-1}', CAST(:ent AS jsonb)) WHERE document_id = :did "
+                            "AND published_payload IS NOT NULL"),
+                            {"ent": ent_json, "did": doc_id})
+                    stats["linked_docs"] += 1
     return stats

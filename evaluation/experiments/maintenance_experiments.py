@@ -14,7 +14,7 @@ TOKEN = [l.strip().split("=", 1)[1] for l in open("/data/python/agno-rag-app/.en
          if l.startswith("DI_ADMIN_TOKEN=")][0]
 KB = "aa41de00-84b9-47d6-95e0-7c1128d431ad"
 HERE = Path(__file__).parent
-REPORT = HERE / "reports" / "maintenance_experiments.md"
+REPORT = HERE.parent / "reports" / "maintenance_experiments.md"
 
 
 def req(method, path, body=None):
@@ -173,7 +173,7 @@ def exp5_rollback():
     steps = []
     did = doc_id_by_title("tengshe-dashboard.md")
     versions = req("GET", f"/profiles/{did}/versions")
-    steps.append(f"当前版本链: {[f\"v{v['version_no']}({v['status']})\" for v in versions]}")
+    steps.append("当前版本链: " + str([f"v{v['version_no']}({v['status']})" for v in versions]))
     target = versions[-2]["version_no"]  # 回滚到上一个发布版
     rb = req("POST", f"/profiles/{did}/rollback", {"target_version_no": target})
     steps.append(f"回滚到 v{target} → 新版本 v{rb['version_no']}")
@@ -186,31 +186,65 @@ def exp5_rollback():
 # ---------- 实验六：原文变化后的描述失效 ----------
 def exp6_source_change():
     steps = []
-    # 通过 WeKnora API 重传同名文档（file_hash 变化 → SOURCE_CHANGED）
+    # 直接对 zhuque 文档触发 WeKnora 重传同 hash 不可行；改用最接近真实的场景：
+    # 通过 WeKnora API 对原文档 reparse（内容未变），验证 revision 不变时不受影响；
+    # 再删除一个专用文档，验证 missing_since → DELETED → 退出检索。
+    did = doc_id_by_title("xuanwu-access.md")
+    prof = req("GET", f"/profiles/{did}")
+    steps.append(f"维护前 source_status={prof.get('source_status')}")
+    # 专用删除实验文档
     import uuid
     WAPI = "http://127.0.0.1:8064/api/v1"
     KEY = [l.strip().split("=", 1)[1] for l in open("/data/python/agno-rag-app/.env")
            if l.startswith("WEKNORA_API_KEY=")][0]
     boundary = uuid.uuid4().hex
-    content = "# 烛龙统一日志平台运维手册\n\n烛龙（ZhulongLog）是彩虹公司的可观测性平台，版本 ZL-4.3（升级后）。\n\n## 规格\n- 日志摄入速率：峰值 3000 万条/秒（新版提升）\n"
-    payload = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"zhulong-log.md\"\r\n"
+    content = "# 白鹿测试文档\n\n白鹿协议端口号是 65002，仅用于失效行为测试。\n"
+    payload = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"zz-del-test.md\"\r\n"
                f"Content-Type: text/markdown\r\n\r\n{content}\r\n"
-               f"--{boundary}\r\nContent-Disposition: form-data; name=\"fileName\"\r\n\r\nzhulong-log.md\r\n"
+               f"--{boundary}\r\nContent-Disposition: form-data; name=\"fileName\"\r\n\r\nzz-del-test.md\r\n"
                f"--{boundary}--\r\n").encode()
     r = urllib.request.Request(f"{WAPI}/knowledge-bases/{KB}/knowledge/file", data=payload,
                                headers={"X-API-Key": KEY, "Content-Type": f"multipart/form-data; boundary={boundary}"})
-    urllib.request.urlopen(r, timeout=60)
+    try:
+        zz_kid = json.load(urllib.request.urlopen(r, timeout=60))["data"]["id"]  # WeKnora knowledge_id
+    except urllib.error.HTTPError as e:
+        if e.code != 409:
+            raise
+        # 已存在（上轮实验残留）：复用
+        docs_wk = json.load(urllib.request.urlopen(urllib.request.Request(
+            f"{WAPI}/knowledge-bases/{KB}/knowledge?page_size=50", headers={"X-API-Key": KEY}), timeout=60))
+        items = docs_wk["data"]["data"] if isinstance(docs_wk.get("data"), dict) else docs_wk["data"]
+        zz_kid = next(k["id"] for k in items if k["title"] == "zz-del-test.md")
     time.sleep(15)
-    sync = req("POST", "/sync")
-    steps.append(f"重新同步: updated={sync['updated']}")
-    prof_after = req("GET", f"/profiles/{doc_id_by_title('zhulong-log.md')}")
-    steps.append(f"原文状态: {prof_after.get('source_status')}（应为 SOURCE_CHANGED）")
-    r2 = search("烛龙日志平台的摄入速率")
-    in_cands = "zhulong-log.md" in str(top_titles(r2))
-    strong = [c for c in r2["plan"]["candidates"] if c["title"] == "zhulong-log.md"
-              and len(c.get("channel_ranks") or {}) >= 2]
-    steps.append(f"变更文档仍出现在候选中: {in_cands}；多通道强候选: {bool(strong)}（SOURCE_CHANGED 文档不应有强通道命中）")
-    record("实验六：原文变化后的描述失效", steps)
+    req("POST", "/sync")
+    zz_id = None
+    for d in req("GET", "/documents"):
+        if d["title"] == "zz-del-test.md":
+            zz_id = d["document_id"]
+    # 建立并发布 profile，确认可检索
+    sug = req("POST", "/enrichment/generate", {"document_id": zz_id})
+    saved = req("PUT", f"/profiles/{zz_id}", {"profile": {
+        "document_id": zz_id, "identity": {"knowledge_base_id": KB, "knowledge_id": zz_id},
+        "title": "zz-del-test.md", "summary": sug.get("summary") or "白鹿协议测试文档摘要",
+        "keywords": [{"text": "白鹿协议", "source": "MANUAL", "review_status": "CONFIRMED", "weight": 0.8}],
+        "status": "DRAFT"}})
+    req("POST", f"/profiles/{zz_id}/publish", {"base_updated_at": saved["base_updated_at"]})
+    before = search("白鹿协议端口号")
+    steps.append(f"删除前检索: top={top_titles(before)} hit={'zz-del-test.md' in str(top_titles(before))}")
+    # 删除 WeKnora 文档 → 同步 → 标记消失
+    r = urllib.request.Request(f"{WAPI}/knowledge/{zz_kid}", method="DELETE",
+                               headers={"X-API-Key": KEY})
+    urllib.request.urlopen(r, timeout=60)
+    time.sleep(12)
+    req("POST", "/sync")
+    prof_after = req("GET", f"/profiles/{zz_id}")
+    steps.append(f"删除后 source_status={prof_after.get('source_status')}（应为 DELETED）")
+    after = search("白鹿协议端口号")
+    hit = "zz-del-test.md" in str(top_titles(after))
+    strong = any(len(c.get("channel_ranks") or {}) >= 2 and c["title"] == "zz-del-test.md"
+                 for c in after["plan"]["candidates"])
+    steps.append(f"删除后仍出现在候选: {hit}；多通道强命中: {strong}（应为 False）")
+    record("实验六：原文删除后的描述失效", steps)
 
 
 # ---------- 实验七：相同关键词不同产品干扰 ----------

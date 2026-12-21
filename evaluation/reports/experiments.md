@@ -4,10 +4,10 @@
 
 | 实验 | Hit@1 | Hit@3 | Hit@5 | MRR | Action准确率 | 越权 | P50 | P95 |
 |---|---|---|---|---|---|---|---|---|
-| E01 Native WeKnora Retrieval | 0% | 0% | 0% | 0.0 | 14% | 0 | 617.0ms | 2893.0ms |
-| E02 Tag Scoped Retrieval | 0% | 0% | 0% | 0.0 | 14% | 0 | 595.0ms | 965.0ms |
-| E03 Document Business Keyword Retrieval | 0% | 0% | 0% | 0.0 | 14% | 0 | 3662.0ms | 7431.0ms |
-| E04 Entity + Alias Retrieval | 0% | 0% | 0% | 0.0 | 14% | 0 | 744.0ms | 7267.0ms |
-| E05 Example Question Retrieval | 0% | 0% | 0% | 0.0 | 14% | 0 | 453.0ms | 758.0ms |
-| E06 Complete Document Profile Retrieval | 0% | 0% | 0% | 0.0 | 16% | 0 | 7353.0ms | 7761.0ms |
-| E07 Document Profile Augmented Retrieval | 0% | 0% | 0% | 0.0 | 16% | 0 | 7756.0ms | 8068.0ms |
+| E01 Native WeKnora Retrieval | 95% | 98% | 100% | 0.969 | 91% | 2 | 594.0ms | 1069.0ms |
+| E02 Tag Scoped Retrieval | 95% | 98% | 100% | 0.969 | 91% | 2 | 599.0ms | 963.0ms |
+| E03 Document Business Keyword Retrieval | 34% | 34% | 34% | 1.0 | 30% | 2 | 3665.0ms | 7502.0ms |
+| E04 Entity + Alias Retrieval | 50% | 50% | 50% | 1.0 | 50% | 0 | 2333.0ms | 7467.0ms |
+| E05 Example Question Retrieval | 18% | 18% | 18% | 1.0 | 11% | 2 | 7374.0ms | 7702.0ms |
+| E06 Complete Document Profile Retrieval | 71% | 96% | 96% | 0.867 | 86% | 4 | 7367.0ms | 7717.0ms |
+| E07 Document Profile Augmented Retrieval | 71% | 96% | 96% | 0.867 | 86% | 4 | 7769.0ms | 8155.0ms |
