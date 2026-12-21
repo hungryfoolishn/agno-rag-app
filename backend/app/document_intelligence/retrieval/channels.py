@@ -82,6 +82,18 @@ async def channel_keyword(s: Session, analysis: QueryAnalysis, kb_ids: list[str]
     return out
 
 
+def _as_list(vec):
+    """pgvector Vector → list。"""
+    if isinstance(vec, (list, tuple)):
+        return list(vec)
+    if hasattr(vec, "to_list"):
+        return vec.to_list()
+    if hasattr(vec, "tolist"):
+        return vec.tolist()
+    s = str(vec).strip("[]()")
+    return [float(x) for x in s.split(",") if x.strip()]
+
+
 def cosine(a: list[float], b: list[float]) -> float:
     dot = sum(x * y for x, y in zip(a, b))
     na = sum(x * x for x in a) ** 0.5
@@ -107,7 +119,7 @@ async def channel_semantic(s: Session, kind: str, query_vec: list[float] | None,
     for r in rows:
         if r.embedding is None:
             continue
-        emb = list(r.embedding)
+        emb = _as_list(r.embedding)
         if len(emb) != len(query_vec):
             continue
         doc = docs.get(r.document_id)

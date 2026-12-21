@@ -97,11 +97,16 @@ class RetrievalOrchestrator:
         diag.doc_candidates_considered = len(candidates)
         doc_ms = int((time.time() - t_doc) * 1000)
 
+        # 多实体歧义：≥2 个不同实体在实体通道命中且候选彼此无重叠时，提示澄清
+        entity_hit_docs = [c for c in ch_a.values() if c.matched_entities]
+        distinct_ents = {e for c in entity_hit_docs for e in c.matched_entities}
+        ambiguous = sorted(distinct_ents) if len(distinct_ents) >= 2 else []
+
         plan = RetrievalPlan(
             retrieval_id=retrieval_id, query=query, requested_mode=mode,
             effective_mode=mode, scope=scope, analysis=analysis,
             candidates=candidates[: (top_k or dcfg.DI_TOP_K)],
-            ambiguous_entities=[])
+            ambiguous_entities=ambiguous)
 
         # 无文档命中
         if not candidates:
@@ -114,6 +119,9 @@ class RetrievalOrchestrator:
         selected = plan.candidates[: (top_k or dcfg.DI_TOP_K)]
         result = await self._content_search(s, query, selected, plan, diag, top_k, t0, doc_ms,
                                             allow_unscoped_supplement=(mode == RetrievalMode.PROFILE_AUGMENTED))
+        if ambiguous and len(ambiguous) >= 2 and result.status == RetrievalStatus.SUCCESS:
+            # 歧义时保留候选与证据供 Lab 查看，但明确标记需要澄清
+            result.status = RetrievalStatus.NEED_CLARIFICATION
         return result
 
     # ---------- 模式实现 ----------

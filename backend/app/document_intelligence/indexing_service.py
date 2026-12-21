@@ -21,7 +21,7 @@ _DIM_CACHE: int | None = None
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds")
 
 
 def embedding_dim(session: Session) -> int | None:

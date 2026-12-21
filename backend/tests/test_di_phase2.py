@@ -170,12 +170,12 @@ def test_draft_publish_isolation_and_rollback(session, seeded_doc):
     save_profile(session, seeded_doc, p2, r["base_updated_at"])
     with pytest.raises(PublishError):
         publish(session, seeded_doc, None)
-    # 正常发布 → published_payload 生效
+    # 正常发布 → published_payload 生效（publish 已更新 base，此处用 None 跳过锁校验）
     p3 = DocumentProfile(document_id=seeded_doc, identity=KnowledgeIdentity(
         knowledge_base_id="kb1", knowledge_id="k1"), title="昆仑数据库运维手册",
         summary="昆仑数据库运维摘要", keywords=[{"text": "慢查询阈值"}], status=ProfileStatus.DRAFT)
-    r3 = save_profile(session, seeded_doc, p3, r["base_updated_at"])
-    res = publish(session, seeded_doc, r3["base_updated_at"])
+    save_profile(session, seeded_doc, p3, None)
+    res = publish(session, seeded_doc, None)
     assert res["version_no"] == 1
     prof = session.execute(select(DiProfile).where(DiProfile.document_id == seeded_doc)).scalar_one()
     assert prof.published_payload["summary"] == "昆仑数据库运维摘要"

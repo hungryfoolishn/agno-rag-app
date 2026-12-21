@@ -206,7 +206,10 @@ class DiScopeIndex(Base):
     kind: Mapped[str] = mapped_column(String(32), index=True)  # summary | question
     ref_id: Mapped[str] = mapped_column(String(36), index=True)  # document_id / question_id
     document_id: Mapped[str] = mapped_column(String(36), index=True)
-    embedding = Vector() if Vector else None  # 无固定维度，启动探测
+    if Vector:
+        embedding: Mapped[list | None] = mapped_column(Vector(), nullable=True)
+    else:  # pragma: no cover
+        embedding: Mapped[list | None] = mapped_column(Text, nullable=True)
     text_used: Mapped[str] = mapped_column(Text, default="")
     source_revision: Mapped[str] = mapped_column(String(160), default="")
     status: Mapped[str] = mapped_column(String(16), default="PENDING")

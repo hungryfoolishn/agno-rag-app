@@ -17,29 +17,39 @@ _STOPWORDS = {"请问", "是多少", "什么", "多少", "如何", "怎么", "�
 
 def analyze(s: Session, query: str, cn_en: str = "CN") -> QueryAnalysis:
     protected = sorted(set(m.group(0) for m in _PROTECT.finditer(query)))
-    # 实体：标准名与别名（保护：保护 token 中含实体词也算命中，如 SL-GW4000）
     entities, aliases = [], []
-    # 用整个 query 及其去停用词形式做匹配
-    variants = {query}
-    cleaned = " ".join(w for w in re.split(r"[\s，。？?,.!！]+", query) if w.lower() not in _STOPWORDS)
-    variants.add(cleaned)
     seen_ent = set()
-    for v in variants:
-        # 尝试整串与 N-gram（最长 8 字滑动）匹配，保护完整概念
-        text = v
+
+    def match(cand: str):
+        cand = cand.strip()
+        if len(cand) < 2:
+            return
+        for ent in EntityService.find_by_name(s, cand, scope=cn_en):
+            if ent["id"] not in seen_ent:
+                seen_ent.add(ent["id"])
+                if ent["matched_via"] == "standard":
+                    entities.append(ent["standard_name"])
+                else:
+                    aliases.append(ent["matched_via"])
+                    entities.append(ent["standard_name"])
+
+    # 1) 保护 token 优先（产品型号/编号如 SL-GW4000 正是实体）
+    for tok in protected:
+        match(tok)
+    # 2) 空格/标点切分的词 token（覆盖超长型号串）
+    for tok in re.split(r"[\s，。？?,.!！]+", query):
+        if tok and tok.lower() not in _STOPWORDS and not re.fullmatch(r"[\d.]+", tok):
+            match(tok)
+    # 3) 整句去停用词 + N-gram（最长优先滑动）
+    cleaned = " ".join(w for w in re.split(r"[\s，。？?,.!！]+", query) if w.lower() not in _STOPWORDS)
+    for text in {query, cleaned}:
         for width in range(8, 1, -1):
             for i in range(0, max(1, len(text) - width + 1)):
                 cand = text[i:i + width]
-                if len(cand.strip()) < 2 or cand.strip() in protected:
+                if re.fullmatch(r"[\d.]+", cand):  # 纯数字/小数不作为实体候选
                     continue
-                for ent in EntityService.find_by_name(s, cand, scope=cn_en):
-                    if ent["id"] not in seen_ent:
-                        seen_ent.add(ent["id"])
-                        if ent["matched_via"] == "standard":
-                            entities.append(ent["standard_name"])
-                        else:
-                            aliases.append(ent["matched_via"])
-                            entities.append(ent["standard_name"])
+                match(cand)
+
     # 业务关键词（最长优先，概念保护在 service 内）
     kw_hits = KeywordService.match_query(s, query, scope=cn_en)
     keywords = [k["standard_text"] for k in kw_hits]

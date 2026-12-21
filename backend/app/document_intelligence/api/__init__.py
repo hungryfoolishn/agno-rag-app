@@ -577,19 +577,23 @@ class EnrichmentServiceSingleton:
 
 @router.post("/bootstrap")
 async def bootstrap(_: None = Depends(require_admin)):
-    """幂等初始化：建表、预置模板、默认范围配置（当前租户全部 KB，CN）。"""
+    """幂等初始化：建表、预置模板、默认范围配置、从已发布 Profile 播种实体/关键词。"""
     from ..database import init_schema
     await asyncio.to_thread(init_schema)
     s = get_session()
     try:
         await asyncio.to_thread(seed_default_templates, s)
+        created_scope = False
         from ..models import DiScopeConfig
         if not s.execute(select(DiScopeConfig)).scalars().first():
             kbs = [kb["id"] for kb in await get_client().list_knowledge_bases_detailed()]
             s.add(DiScopeConfig(name="默认全库授权(CN)", cn_en="CN",
-                                   kb_ids=kbs, document_ids=None, tag_ids=None))
+                                kb_ids=kbs, document_ids=None, tag_ids=None))
             s.commit()
-            return {"ok": True, "created_default_scope": True, "kbs": kbs}
-        return {"ok": True, "created_default_scope": False}
+            created_scope = True
+        from ..seed_service import seed_from_profiles, seed_standard_entities
+        seed_stats = await asyncio.to_thread(seed_from_profiles, s)
+        seed_stats["standard"] = await asyncio.to_thread(seed_standard_entities, s)
+        return {"ok": True, "created_default_scope": created_scope, "seed": seed_stats}
     finally:
         s.close()
