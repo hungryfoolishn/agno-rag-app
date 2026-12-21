@@ -32,7 +32,8 @@ class RetrievalRequest(BaseModel):
     document_ids: list[str] | None = None
     cn_en: str = "CN"
     top_k: int | None = None
-    draft_preview: bool = False                # 草稿预览（隔离：另行实现于 lab 对照）
+    draft_preview: bool = False                # 草稿预览（仅 Lab；正式检索不读草稿）
+    channels: list[str] | None = None          # 单通道实验用（entity/keyword/summary/example_question）
 
 
 @router.post("/search")
@@ -45,7 +46,8 @@ async def search(req: RetrievalRequest):
                 s, req.query, requested_mode=req.mode,
                 request_kb_ids=req.kb_ids, request_document_ids=req.document_ids,
                 cn_en=req.cn_en, top_k=req.top_k,
-                draft_preview=req.draft_preview)).model_dump()
+                draft_preview=req.draft_preview,
+                channels_filter=req.channels)).model_dump()
         except ValueError as e:
             raise HTTPException(400, str(e))
     finally:

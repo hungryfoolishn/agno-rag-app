@@ -34,7 +34,8 @@ class RetrievalOrchestrator:
                        request_document_ids: list[str] | None = None,
                        cn_en: str = "CN",
                        top_k: int | None = None,
-                       draft_preview: bool = False) -> RetrievalResult:
+                       draft_preview: bool = False,
+                       channels_filter: list[str] | None = None) -> RetrievalResult:
         t0 = time.time()
         mode = requested_mode or RetrievalMode(dcfg.DI_RETRIEVAL_MODE)
         retrieval_id = uuid.uuid4().hex[:16]
@@ -72,8 +73,8 @@ class RetrievalOrchestrator:
 
         # 3. 文档级四通道
         diag.channels_used, candidates = [], []
-        ch_a = await channel_entity(s, analysis, scope.kb_ids, scope.document_ids)
-        ch_b = await channel_keyword(s, analysis, scope.kb_ids, scope.document_ids)
+        ch_a = await channel_entity(s, analysis, scope.kb_ids, scope.document_ids, draft_preview)
+        ch_b = await channel_keyword(s, analysis, scope.kb_ids, scope.document_ids, draft_preview)
         diag.channels_used += [c for c, r in (("entity", ch_a), ("keyword", ch_b)) if r]
         query_vec = None
         try:
@@ -93,6 +94,9 @@ class RetrievalOrchestrator:
             diag.channels_used += [n for n, r in (("summary", ch_c), ("example_question", ch_d)) if r and n not in diag.channel_skipped]
         channels = {k: v for k, v in (("entity", ch_a), ("keyword", ch_b),
                                       ("summary", ch_c), ("example_question", ch_d)) if v}
+        if channels_filter:
+            channels = {k: v for k, v in channels.items() if k in channels_filter}
+            diag.channels_used = [c for c in diag.channels_used if c in channels_filter]
         candidates = fuse(channels)
         diag.doc_candidates_considered = len(candidates)
         doc_ms = int((time.time() - t_doc) * 1000)

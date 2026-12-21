@@ -11,14 +11,23 @@ from ..models import DiDocument, DiProfile, DiScopeIndex
 logger = logging.getLogger(__name__)
 
 
-async def load_profiles(s: Session, kb_ids: list[str], document_ids: list[str] | None) -> list[dict]:
-    """授权范围内已发布 Profile（published_payload；草稿/停用/缺失不参与）。"""
+async def load_profiles(s: Session, kb_ids: list[str], document_ids: list[str] | None,
+                        draft_preview: bool = False) -> list[dict]:
+    """授权范围内已发布 Profile（published_payload；草稿/停用/缺失不参与）。
+
+    draft_preview=True 时使用草稿 payload（仅限验证 Lab 预览，正式检索禁止）。"""
     rows = s.execute(select(DiProfile, DiDocument).join(
         DiDocument, DiDocument.id == DiProfile.document_id)).all()
     out = []
     for prof, doc in rows:
-        if prof.status != "PUBLISHED" or prof.published_payload is None:
-            continue
+        if draft_preview:
+            if prof.payload is None:
+                continue
+            body = prof.payload
+        else:
+            if prof.status != "PUBLISHED" or prof.published_payload is None:
+                continue
+            body = prof.published_payload
         if doc.knowledge_base_id not in kb_ids or doc.enable_status == "disabled":
             continue
         if doc.missing_since:
@@ -27,17 +36,18 @@ async def load_profiles(s: Session, kb_ids: list[str], document_ids: list[str] |
             continue
         out.append({"document_id": doc.id, "knowledge_id": doc.knowledge_id,
                     "kb_id": doc.knowledge_base_id, "title": doc.title,
-                    "payload": prof.published_payload})
+                    "payload": body})
     return out
 
 
 async def channel_entity(s: Session, analysis: QueryAnalysis, kb_ids: list[str],
-                         document_ids: list[str] | None) -> dict[str, DocumentCandidate]:
+                         document_ids: list[str] | None,
+                         draft_preview: bool = False) -> dict[str, DocumentCandidate]:
     """A：实体标准名/别名命中（实体库内匹配 + Profile 关联）。"""
     out: dict[str, DocumentCandidate] = {}
     if not analysis.entities and not analysis.aliases:
         return out
-    profiles = await load_profiles(s, kb_ids, document_ids)
+    profiles = await load_profiles(s, kb_ids, document_ids, draft_preview)
     for p in profiles:
         payload = p["payload"]
         hits_ent = [e for e in (analysis.entities or [])
@@ -62,12 +72,13 @@ async def channel_entity(s: Session, analysis: QueryAnalysis, kb_ids: list[str],
 
 
 async def channel_keyword(s: Session, analysis: QueryAnalysis, kb_ids: list[str],
-                          document_ids: list[str] | None) -> dict[str, DocumentCandidate]:
+                          document_ids: list[str] | None,
+                          draft_preview: bool = False) -> dict[str, DocumentCandidate]:
     """B：业务关键词命中（Profile 关键词列表）。"""
     out: dict[str, DocumentCandidate] = {}
     if not analysis.keywords:
         return out
-    profiles = await load_profiles(s, kb_ids, document_ids)
+    profiles = await load_profiles(s, kb_ids, document_ids, draft_preview)
     for p in profiles:
         payload = p["payload"]
         prof_kws = {str(kw.get("text", "")).casefold() for kw in (payload.get("keywords") or [])}

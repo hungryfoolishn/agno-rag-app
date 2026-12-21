@@ -15,8 +15,8 @@
 |---|---|---|
 | 前端 | http://192.168.101.16:8060 | 对话 UI |
 | 后端 API | http://192.168.101.16:8061 | FastAPI + agno |
-| Langfuse UI | http://192.168.101.16:8062 | 追踪面板（管理员 admin@local.dev / AgnoAdmin#2026）|
-| WeKnora UI | http://192.168.101.16:8063 | 知识库管理（登录 agno@local.dev / Agno2026#Key）|
+| Langfuse UI | http://192.168.101.16:8062 | 追踪面板（管理员账号在部署时设置，凭据不入库）|
+| WeKnora UI | http://192.168.101.16:8063 | 知识库管理（账号在部署时设置，凭据不入库）|
 | WeKnora API | http://192.168.101.16:8064 | app 容器 |
 
 当前 LLM：火山方舟 `glm-5-3-flash-260828`（见 `.env`）。

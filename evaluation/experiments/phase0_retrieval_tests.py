@@ -28,7 +28,10 @@ def get_docs(kb):
     return {k["title"]: k["id"] for k in items or []}
 
 def _jwt():
-    body = json.dumps({"email": "agno@local.dev", "password": "Agno2026#Key"}).encode()
+    import os
+    email = os.getenv("WEKNORA_USER_EMAIL", "agno@local.dev")
+    password = os.getenv("WEKNORA_USER_PASSWORD", "")
+    body = json.dumps({"email": email, "password": password}).encode()
     req = urllib.request.Request(f"{API}/auth/login", data=body,
                                  headers={"Content-Type": "application/json"})
     return json.load(urllib.request.urlopen(req, timeout=30))["token"]
