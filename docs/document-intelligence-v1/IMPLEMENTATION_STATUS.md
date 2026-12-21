@@ -1,42 +1,40 @@
 # IMPLEMENTATION STATUS — Document Intelligence V1.0
 
-最后更新：2026-12-21（Phase 0 完成）
+最后更新：2026-12-21（Phase 5 主体完成，HEAD 42144f2）
 
 ## 阶段进度
 
-| Phase | 状态 | Git SHA |
+| Phase | 状态 | 说明 |
 |---|---|---|
-| 0 Existing Architecture Audit | ✅ 完成 | （见下方 commit） |
-| 1 Architecture & Contract | 🔄 进行中 | — |
-| 2 Document Profile Data Foundation | ⬜ | — |
-| 3 Knowledge Management Studio | ⬜ | — |
-| 4 AI Assisted Enrichment | ⬜ | — |
-| 5 Document-Level Retrieval | ⬜ | — |
-| 6 Retrieval Validation Lab | ⬜ | — |
-| 7 Real Integration & Evaluation | ⬜ | — |
-| 8 Docker Deployment & Final Review | ⬜ | — |
+| 0 Audit | ✅ | 1d0517d |
+| 1 Architecture & Contract | ✅ | 065d45d |
+| 2 Data Foundation | ✅ | 6e0cf68 |
+| 3 Studio 前端 | ✅ | 42144f2 |
+| 4 AI Enrichment | ✅ | 42144f2（10/10 文档已富化发布） |
+| 5 Document-Level Retrieval | ✅ | 42144f2（4 模式全部 SUCCESS） |
+| 6 Retrieval Validation Lab | ✅ 页面完成 | 待截图验收 |
+| 7 Evaluation | 🔄 进行中 | golden dataset 待建，E01-E07 待跑 |
+| 8 Deployment & Final Review | ⬜ | 部署已实现在容器中，最终报告待写 |
 
-## 已确认事实（关键）
+## 已确认事实（新增）
 
-1. **hybrid-search + knowledge_ids = 服务端强制文档限定**（T02-T10/H1-H8/K1 全部实测）→ PROFILE_SCOPED 第二阶段用它
-2. knowledge-search 的 knowledge_ids 单独传被忽略；仅 mentioned_items 路径交集生效
-3. 文档 enable_status=disabled 不影响召回 → 应用层过滤候选
-4. hybrid-search 必传 `query_text`；rerank 必须对象格式
-5. chunk_id/knowledge_id 跨查询稳定可追溯（T10）
-6. WeKnora 原生已有：摘要/profile/标签/生成问题/FAQ/custom_metadata；缺：业务关键词体系、实体别名、草稿发布版本、验证工作台 → 自建
-7. 环境：分支 codex/document-intelligence-v1；11 容器健康；ParadeDB pg17；ollama bge-m3 可复用（1024 维，运行时探测不写死）
+8. pgvector 列必须用 mapped_column(Vector()) 声明；裸类型实例不生成列（踩坑已修）
+9. pgvector 读取值用 _as_list() 适配（to_list/list/字符串解析）
+10. analyzer 实体匹配：保护 token → token 切分 → N-gram 三级；型号串（SL-GW4000）走 token 级
+11. publish 会刷新 draft_updated_at → 客户端保存-发布链路要带最新 base（乐观锁）
+12. 容器内启动 lifespan 的 init_schema 需 30s+ 才监听端口（脚本要等 health）
+13. AI 生成的实体名带噪声（昆仑（KunlunDB））→ seed_standard_entities 预置标准实体修正
 
-## 数据库迁移
+## 检索质量现状（profile_scoped, top5）
 
-- 尚未新增（Phase 2 起建立独立 schema：`di_` 前缀，复用 WeKnora postgres 实例的独立数据库 `document_intelligence`，与 WeKnora 核心表隔离）
-
-## 测试结果
-
-- Phase 0 检索实验：T01-T10 全部执行（1 项发现能力缺陷、1 项发现停用缺陷，均已记录并影响架构决策）
+- 实体+关键词查询：目标文档 3 通道命中 0.014 vs 噪声 0.003（4.7x 分离）
+- 别名（昆仑DB）/型号（SL-GW4000）：正确命中
+- 概念不存在：仅 summary 弱候选（0.003 单通道）
 
 ## 下一步
 
-Phase 1：03-architecture-design.md / 04-data-contract.md / 05-retrieval-contract.md / 06-scope-and-fallback-policy.md，随后进入 Phase 2 建表。
+Phase 7：构建 60 条 golden dataset（开发/维护/保留三分）→ 跑 E01-E07 → 计算指标 →
+业务自维护实验一~八 → Phase 8 最终报告。
 
 ## 技术阻断
 
