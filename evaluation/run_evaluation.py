@@ -93,15 +93,12 @@ def metrics(rows):
     """有答案样本（expected ANSWER*/NEED_CLARIFICATION 且 relevant 非空）计算文档级指标。"""
     answered = [x for x in rows if x.get("doc_rank") is not None or not x.get("error")]
     rel_rows = [x for x in rows if x.get("doc_rank") is not None or x.get("n_cands") is not None]
-    with_rel = []
-    for x in rows:
-        case = CASE_BY_ID.get(x["case"])
-        if case and case.get("relevant"):
-            with_rel.append(x)
+    with_rel = [x for x in rows if "error" not in x
+                and CASE_BY_ID.get(x.get("case"), {}).get("relevant")]
     n = len(with_rel)
     if n == 0:
         return {}
-    ranks = [x["doc_rank"] for x in with_rel if x["doc_rank"]]
+    ranks = [x["doc_rank"] for x in with_rel if x.get("doc_rank")]
     mrr = statistics.mean([1.0 / r for r in ranks]) if ranks else 0.0
     return {
         "n_with_relevant": n,

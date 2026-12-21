@@ -68,7 +68,7 @@ export function Table({ columns, rows, rowKey, empty }) {
       </thead>
       <tbody>
         {rows.map((r, i) => (
-          <tr key={rowKey ? rowKey(r, i) : i}>
+          <tr key={rowKey ? (typeof rowKey === 'function' ? rowKey(r, i) : r[rowKey] ?? i) : i}>
             {columns.map((c) => <td key={c.key}>{c.render ? c.render(r, i) : r[c.key]}</td>)}
           </tr>
         ))}
