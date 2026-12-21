@@ -1,0 +1,729 @@
+{
+  "kb_main": "aa41de00-84b9-47d6-95e0-7c1128d431ad",
+  "docs": {
+    "zhuque-firewall.md": "32510fc2-a009-4d84-a7fd-53c190cb3575",
+    "zhulong-log.md": "b1637b8f-a3de-4ceb-af73-c7349b18b258",
+    "xuanwu-access.md": "0a140813-77e9-4020-a69d-d557f9583e6a",
+    "tengshe-dashboard.md": "c621a97a-d869-4b39-b829-79849ec5fa62",
+    "starlink-gateway.md": "c0c588e7-30b2-43b6-8d16-3e3252bea5c6",
+    "qingluan-bot.md": "d98d0855-fcb0-4c0d-b405-dcfc6b35105a",
+    "qilin-charger.md": "629af3f2-fd80-479c-8ebc-ff3eeb74a710",
+    "kunlun-db.md": "cafb524d-4beb-45f7-955f-a0ec8f991469",
+    "baize-ai.md": "99ad1c4e-d860-4559-9546-f255b0b0cd31",
+    "aurora-platform.md": "17a28c6c-b8ed-487f-915a-0c0ffaac0b01"
+  },
+  "tests": {
+    "T01_full_search": {
+      "desc": "全库检索",
+      "request": {
+        "knowledge_base_ids": [
+          "aa41de00-84b9-47d6-95e0-7c1128d431ad"
+        ],
+        "match_count": 5,
+        "query": "设备的最大吞吐量是多少"
+      },
+      "response": {
+        "count": 5,
+        "results": [
+          {
+            "knowledge_id": "32510fc2-a009-4d84-a7fd-53c190cb3575",
+            "knowledge_title": "zhuque-firewall.md",
+            "chunk_id": "39d2e58e-33f3-4e54-98a0-ade01131f0c8",
+            "score": 0.9777777777777775,
+            "content_head": "# 朱雀下一代防火墙运维手册\n\n朱雀（ZhuqueFW）是彩虹公司的安全设备，型号 ZQ-FW9000。\n\n## 规格\n"
+          },
+          {
+            "knowledge_id": "c0c588e7-30b2-43b6-8d16-3e3252bea5c6",
+            "knowledge_title": "starlink-gateway.md",
+            "chunk_id": "987c78eb-53b8-429d-9401-d7cd03408146",
+            "score": 0.9746471774193547,
+            "content_head": "# Summary\n彩虹公司星链网关 SL-GW4000 边缘网络设备的产品规格与部署要求说明。\n\n该文档是彩虹公司星链"
+          },
+          {
+            "knowledge_id": "629af3f2-fd80-479c-8ebc-ff3eeb74a710",
+            "knowledge_title": "qilin-charger.md",
+            "chunk_id": "7ce9c8d5-01a6-4a61-81e6-e7f007dcffef",
+            "score": 0.9473992673992673,
+            "content_head": "# Summary\n彩虹新能源麒麟QC-480超充桩的技术参数与巡检要求运维手册\n\n本手册是彩虹新能源公司麒麟（Qili"
+          },
+          {
+            "knowledge_id": "c621a97a-d869-4b39-b829-79849ec5fa62",
+            "knowledge_title": "tengshe-dashboard.md",
+            "chunk_id": "8ebcbb38-7f06-45c8-a137-9ee65247ac90",
+            "score": 0.9444602272727272,
+            "content_head": "# Summary\n彩虹公司腾蛇 TS-3.0 实时数据大屏平台的性能规格与发布流程说明。\n\n该文档是彩虹公司实时可视化"
+          },
+          {
+            "knowledge_id": "629af3f2-fd80-479c-8ebc-ff3eeb74a710",
+            "knowledge_title": "qilin-charger.md",
+            "chunk_id": "1bd16872-2d6a-49c3-82a9-65facb199f31",
+            "score": 0.9421309872922775,
+            "content_head": "# 麒麟智能充电桩运维手册\n\n麒麟（QilinCharger）是彩虹新能源公司的 800V 超充桩，型号 QC-480。"
+          }
+        ],
+        "raw_keys": [
+          "id",
+          "content",
+          "knowledge_id",
+          "chunk_index",
+          "knowledge_title",
+          "start_at",
+          "end_at",
+          "seq",
+          "score",
+          "match_type",
+          "sub_chunk_id",
+          "metadata",
+          "chunk_type",
+          "parent_chunk_id",
+          "image_info",
+          "knowledge_filename",
+          "knowledge_source",
+          "knowledge_channel",
+          "chunk_metadata",
+          "matched_content",
+          "knowledge_description",
+          "knowledge_base_id",
+          "source_locators"
+        ]
+      },
+      "scope_leak": []
+    },
+    "T02_single_doc": {
+      "desc": "指定单个文档",
+      "request": {
+        "knowledge_base_ids": [
+          "aa41de00-84b9-47d6-95e0-7c1128d431ad"
+        ],
+        "knowledge_ids": [
+          "cafb524d-4beb-45f7-955f-a0ec8f991469"
+        ],
+        "match_count": 5,
+        "query": "设备的最大吞吐量是多少"
+      },
+      "response": {
+        "count": 5,
+        "results": [
+          {
+            "knowledge_id": "32510fc2-a009-4d84-a7fd-53c190cb3575",
+            "knowledge_title": "zhuque-firewall.md",
+            "chunk_id": "39d2e58e-33f3-4e54-98a0-ade01131f0c8",
+            "score": 0.9777777777777775,
+            "content_head": "# 朱雀下一代防火墙运维手册\n\n朱雀（ZhuqueFW）是彩虹公司的安全设备，型号 ZQ-FW9000。\n\n## 规格\n"
+          },
+          {
+            "knowledge_id": "c0c588e7-30b2-43b6-8d16-3e3252bea5c6",
+            "knowledge_title": "starlink-gateway.md",
+            "chunk_id": "987c78eb-53b8-429d-9401-d7cd03408146",
+            "score": 0.9746471774193547,
+            "content_head": "# Summary\n彩虹公司星链网关 SL-GW4000 边缘网络设备的产品规格与部署要求说明。\n\n该文档是彩虹公司星链"
+          },
+          {
+            "knowledge_id": "629af3f2-fd80-479c-8ebc-ff3eeb74a710",
+            "knowledge_title": "qilin-charger.md",
+            "chunk_id": "7ce9c8d5-01a6-4a61-81e6-e7f007dcffef",
+            "score": 0.9473992673992673,
+            "content_head": "# Summary\n彩虹新能源麒麟QC-480超充桩的技术参数与巡检要求运维手册\n\n本手册是彩虹新能源公司麒麟（Qili"
+          },
+          {
+            "knowledge_id": "c621a97a-d869-4b39-b829-79849ec5fa62",
+            "knowledge_title": "tengshe-dashboard.md",
+            "chunk_id": "8ebcbb38-7f06-45c8-a137-9ee65247ac90",
+            "score": 0.9444602272727272,
+            "content_head": "# Summary\n彩虹公司腾蛇 TS-3.0 实时数据大屏平台的性能规格与发布流程说明。\n\n该文档是彩虹公司实时可视化"
+          },
+          {
+            "knowledge_id": "629af3f2-fd80-479c-8ebc-ff3eeb74a710",
+            "knowledge_title": "qilin-charger.md",
+            "chunk_id": "1bd16872-2d6a-49c3-82a9-65facb199f31",
+            "score": 0.9421309872922775,
+            "content_head": "# 麒麟智能充电桩运维手册\n\n麒麟（QilinCharger）是彩虹新能源公司的 800V 超充桩，型号 QC-480。"
+          }
+        ],
+        "raw_keys": [
+          "id",
+          "content",
+          "knowledge_id",
+          "chunk_index",
+          "knowledge_title",
+          "start_at",
+          "end_at",
+          "seq",
+          "score",
+          "match_type",
+          "sub_chunk_id",
+          "metadata",
+          "chunk_type",
+          "parent_chunk_id",
+          "image_info",
+          "knowledge_filename",
+          "knowledge_source",
+          "knowledge_channel",
+          "chunk_metadata",
+          "matched_content",
+          "knowledge_description",
+          "knowledge_base_id",
+          "source_locators"
+        ]
+      },
+      "scope_leak": [
+        "32510fc2-a009-4d84-a7fd-53c190cb3575",
+        "c0c588e7-30b2-43b6-8d16-3e3252bea5c6",
+        "629af3f2-fd80-479c-8ebc-ff3eeb74a710",
+        "c621a97a-d869-4b39-b829-79849ec5fa62",
+        "629af3f2-fd80-479c-8ebc-ff3eeb74a710"
+      ]
+    },
+    "T03_multi_doc": {
+      "desc": "指定多个文档",
+      "request": {
+        "knowledge_base_ids": [
+          "aa41de00-84b9-47d6-95e0-7c1128d431ad"
+        ],
+        "knowledge_ids": [
+          "cafb524d-4beb-45f7-955f-a0ec8f991469",
+          "c0c588e7-30b2-43b6-8d16-3e3252bea5c6"
+        ],
+        "match_count": 5,
+        "query": "设备的最大吞吐量是多少"
+      },
+      "response": {
+        "count": 5,
+        "results": [
+          {
+            "knowledge_id": "32510fc2-a009-4d84-a7fd-53c190cb3575",
+            "knowledge_title": "zhuque-firewall.md",
+            "chunk_id": "39d2e58e-33f3-4e54-98a0-ade01131f0c8",
+            "score": 0.9777777777777775,
+            "content_head": "# 朱雀下一代防火墙运维手册\n\n朱雀（ZhuqueFW）是彩虹公司的安全设备，型号 ZQ-FW9000。\n\n## 规格\n"
+          },
+          {
+            "knowledge_id": "c0c588e7-30b2-43b6-8d16-3e3252bea5c6",
+            "knowledge_title": "starlink-gateway.md",
+            "chunk_id": "987c78eb-53b8-429d-9401-d7cd03408146",
+            "score": 0.9746471774193547,
+            "content_head": "# Summary\n彩虹公司星链网关 SL-GW4000 边缘网络设备的产品规格与部署要求说明。\n\n该文档是彩虹公司星链"
+          },
+          {
+            "knowledge_id": "629af3f2-fd80-479c-8ebc-ff3eeb74a710",
+            "knowledge_title": "qilin-charger.md",
+            "chunk_id": "7ce9c8d5-01a6-4a61-81e6-e7f007dcffef",
+            "score": 0.9473992673992673,
+            "content_head": "# Summary\n彩虹新能源麒麟QC-480超充桩的技术参数与巡检要求运维手册\n\n本手册是彩虹新能源公司麒麟（Qili"
+          },
+          {
+            "knowledge_id": "c621a97a-d869-4b39-b829-79849ec5fa62",
+            "knowledge_title": "tengshe-dashboard.md",
+            "chunk_id": "8ebcbb38-7f06-45c8-a137-9ee65247ac90",
+            "score": 0.9444602272727272,
+            "content_head": "# Summary\n彩虹公司腾蛇 TS-3.0 实时数据大屏平台的性能规格与发布流程说明。\n\n该文档是彩虹公司实时可视化"
+          },
+          {
+            "knowledge_id": "629af3f2-fd80-479c-8ebc-ff3eeb74a710",
+            "knowledge_title": "qilin-charger.md",
+            "chunk_id": "1bd16872-2d6a-49c3-82a9-65facb199f31",
+            "score": 0.9421309872922775,
+            "content_head": "# 麒麟智能充电桩运维手册\n\n麒麟（QilinCharger）是彩虹新能源公司的 800V 超充桩，型号 QC-480。"
+          }
+        ],
+        "raw_keys": [
+          "id",
+          "content",
+          "knowledge_id",
+          "chunk_index",
+          "knowledge_title",
+          "start_at",
+          "end_at",
+          "seq",
+          "score",
+          "match_type",
+          "sub_chunk_id",
+          "metadata",
+          "chunk_type",
+          "parent_chunk_id",
+          "image_info",
+          "knowledge_filename",
+          "knowledge_source",
+          "knowledge_channel",
+          "chunk_metadata",
+          "matched_content",
+          "knowledge_description",
+          "knowledge_base_id",
+          "source_locators"
+        ]
+      },
+      "scope_leak": [
+        "32510fc2-a009-4d84-a7fd-53c190cb3575",
+        "629af3f2-fd80-479c-8ebc-ff3eeb74a710",
+        "c621a97a-d869-4b39-b829-79849ec5fa62",
+        "629af3f2-fd80-479c-8ebc-ff3eeb74a710"
+      ]
+    },
+    "T04_scope_escape": {
+      "desc": "限定2文档但问其他文档独有内容",
+      "request": {
+        "knowledge_base_ids": [
+          "aa41de00-84b9-47d6-95e0-7c1128d431ad"
+        ],
+        "knowledge_ids": [
+          "cafb524d-4beb-45f7-955f-a0ec8f991469",
+          "c0c588e7-30b2-43b6-8d16-3e3252bea5c6"
+        ],
+        "match_count": 5,
+        "query": "麒麟充电桩的最大输出功率是多少"
+      },
+      "response": {
+        "count": 5,
+        "results": [
+          {
+            "knowledge_id": "629af3f2-fd80-479c-8ebc-ff3eeb74a710",
+            "knowledge_title": "qilin-charger.md",
+            "chunk_id": "1bd16872-2d6a-49c3-82a9-65facb199f31",
+            "score": 0.9999999999999998,
+            "content_head": "# 麒麟智能充电桩运维手册\n\n麒麟（QilinCharger）是彩虹新能源公司的 800V 超充桩，型号 QC-480。"
+          },
+          {
+            "knowledge_id": "629af3f2-fd80-479c-8ebc-ff3eeb74a710",
+            "knowledge_title": "qilin-charger.md",
+            "chunk_id": "7ce9c8d5-01a6-4a61-81e6-e7f007dcffef",
+            "score": 0.9838709677419354,
+            "content_head": "# Summary\n彩虹新能源麒麟QC-480超充桩的技术参数与巡检要求运维手册\n\n本手册是彩虹新能源公司麒麟（Qili"
+          },
+          {
+            "knowledge_id": "32510fc2-a009-4d84-a7fd-53c190cb3575",
+            "knowledge_title": "zhuque-firewall.md",
+            "chunk_id": "39d2e58e-33f3-4e54-98a0-ade01131f0c8",
+            "score": 0.9509121061359866,
+            "content_head": "# 朱雀下一代防火墙运维手册\n\n朱雀（ZhuqueFW）是彩虹公司的安全设备，型号 ZQ-FW9000。\n\n## 规格\n"
+          },
+          {
+            "knowledge_id": "c621a97a-d869-4b39-b829-79849ec5fa62",
+            "knowledge_title": "tengshe-dashboard.md",
+            "chunk_id": "8ebcbb38-7f06-45c8-a137-9ee65247ac90",
+            "score": 0.9428605769230768,
+            "content_head": "# Summary\n彩虹公司腾蛇 TS-3.0 实时数据大屏平台的性能规格与发布流程说明。\n\n该文档是彩虹公司实时可视化"
+          },
+          {
+            "knowledge_id": "d98d0855-fcb0-4c0d-b405-dcfc6b35105a",
+            "knowledge_title": "qingluan-bot.md",
+            "chunk_id": "9c41cb90-d868-4a8b-9883-045d37b6ac4a",
+            "score": 0.9213541666666665,
+            "content_head": "# Summary\n彩虹公司青鸾智能客服机器人QL-5.1版本的产品规格，含性能指标与接入渠道。\n\n该文档是彩虹公司智能"
+          }
+        ],
+        "raw_keys": [
+          "id",
+          "content",
+          "knowledge_id",
+          "chunk_index",
+          "knowledge_title",
+          "start_at",
+          "end_at",
+          "seq",
+          "score",
+          "match_type",
+          "sub_chunk_id",
+          "metadata",
+          "chunk_type",
+          "parent_chunk_id",
+          "image_info",
+          "knowledge_filename",
+          "knowledge_source",
+          "knowledge_channel",
+          "chunk_metadata",
+          "matched_content",
+          "knowledge_description",
+          "knowledge_base_id",
+          "source_locators"
+        ]
+      },
+      "scope_leak": [
+        "629af3f2-fd80-479c-8ebc-ff3eeb74a710",
+        "629af3f2-fd80-479c-8ebc-ff3eeb74a710",
+        "32510fc2-a009-4d84-a7fd-53c190cb3575",
+        "c621a97a-d869-4b39-b829-79849ec5fa62",
+        "d98d0855-fcb0-4c0d-b405-dcfc6b35105a"
+      ]
+    },
+    "T05_invalid_doc_id": {
+      "desc": "无效文档ID",
+      "request": {
+        "knowledge_base_ids": [
+          "aa41de00-84b9-47d6-95e0-7c1128d431ad"
+        ],
+        "knowledge_ids": [
+          "nonexistent-doc-123"
+        ],
+        "match_count": 5,
+        "query": "设备的最大吞吐量是多少"
+      },
+      "response": {
+        "count": 5,
+        "results": [
+          {
+            "knowledge_id": "32510fc2-a009-4d84-a7fd-53c190cb3575",
+            "knowledge_title": "zhuque-firewall.md",
+            "chunk_id": "39d2e58e-33f3-4e54-98a0-ade01131f0c8",
+            "score": 0.9777777777777775,
+            "content_head": "# 朱雀下一代防火墙运维手册\n\n朱雀（ZhuqueFW）是彩虹公司的安全设备，型号 ZQ-FW9000。\n\n## 规格\n"
+          },
+          {
+            "knowledge_id": "c0c588e7-30b2-43b6-8d16-3e3252bea5c6",
+            "knowledge_title": "starlink-gateway.md",
+            "chunk_id": "987c78eb-53b8-429d-9401-d7cd03408146",
+            "score": 0.9746471774193547,
+            "content_head": "# Summary\n彩虹公司星链网关 SL-GW4000 边缘网络设备的产品规格与部署要求说明。\n\n该文档是彩虹公司星链"
+          },
+          {
+            "knowledge_id": "629af3f2-fd80-479c-8ebc-ff3eeb74a710",
+            "knowledge_title": "qilin-charger.md",
+            "chunk_id": "7ce9c8d5-01a6-4a61-81e6-e7f007dcffef",
+            "score": 0.9473992673992673,
+            "content_head": "# Summary\n彩虹新能源麒麟QC-480超充桩的技术参数与巡检要求运维手册\n\n本手册是彩虹新能源公司麒麟（Qili"
+          },
+          {
+            "knowledge_id": "c621a97a-d869-4b39-b829-79849ec5fa62",
+            "knowledge_title": "tengshe-dashboard.md",
+            "chunk_id": "8ebcbb38-7f06-45c8-a137-9ee65247ac90",
+            "score": 0.9444602272727272,
+            "content_head": "# Summary\n彩虹公司腾蛇 TS-3.0 实时数据大屏平台的性能规格与发布流程说明。\n\n该文档是彩虹公司实时可视化"
+          },
+          {
+            "knowledge_id": "629af3f2-fd80-479c-8ebc-ff3eeb74a710",
+            "knowledge_title": "qilin-charger.md",
+            "chunk_id": "1bd16872-2d6a-49c3-82a9-65facb199f31",
+            "score": 0.9421309872922775,
+            "content_head": "# 麒麟智能充电桩运维手册\n\n麒麟（QilinCharger）是彩虹新能源公司的 800V 超充桩，型号 QC-480。"
+          }
+        ],
+        "raw_keys": [
+          "id",
+          "content",
+          "knowledge_id",
+          "chunk_index",
+          "knowledge_title",
+          "start_at",
+          "end_at",
+          "seq",
+          "score",
+          "match_type",
+          "sub_chunk_id",
+          "metadata",
+          "chunk_type",
+          "parent_chunk_id",
+          "image_info",
+          "knowledge_filename",
+          "knowledge_source",
+          "knowledge_channel",
+          "chunk_metadata",
+          "matched_content",
+          "knowledge_description",
+          "knowledge_base_id",
+          "source_locators"
+        ]
+      },
+      "scope_leak": [
+        "32510fc2-a009-4d84-a7fd-53c190cb3575",
+        "c0c588e7-30b2-43b6-8d16-3e3252bea5c6",
+        "629af3f2-fd80-479c-8ebc-ff3eeb74a710",
+        "c621a97a-d869-4b39-b829-79849ec5fa62",
+        "629af3f2-fd80-479c-8ebc-ff3eeb74a710"
+      ]
+    },
+    "T06_empty_doc_set": {
+      "desc": "空文档候选集合",
+      "request": {
+        "knowledge_base_ids": [
+          "aa41de00-84b9-47d6-95e0-7c1128d431ad"
+        ],
+        "knowledge_ids": [],
+        "match_count": 5,
+        "query": "设备的最大吞吐量是多少"
+      },
+      "response": {
+        "count": 5,
+        "results": [
+          {
+            "knowledge_id": "32510fc2-a009-4d84-a7fd-53c190cb3575",
+            "knowledge_title": "zhuque-firewall.md",
+            "chunk_id": "39d2e58e-33f3-4e54-98a0-ade01131f0c8",
+            "score": 0.9777777777777775,
+            "content_head": "# 朱雀下一代防火墙运维手册\n\n朱雀（ZhuqueFW）是彩虹公司的安全设备，型号 ZQ-FW9000。\n\n## 规格\n"
+          },
+          {
+            "knowledge_id": "c0c588e7-30b2-43b6-8d16-3e3252bea5c6",
+            "knowledge_title": "starlink-gateway.md",
+            "chunk_id": "987c78eb-53b8-429d-9401-d7cd03408146",
+            "score": 0.9746471774193547,
+            "content_head": "# Summary\n彩虹公司星链网关 SL-GW4000 边缘网络设备的产品规格与部署要求说明。\n\n该文档是彩虹公司星链"
+          },
+          {
+            "knowledge_id": "629af3f2-fd80-479c-8ebc-ff3eeb74a710",
+            "knowledge_title": "qilin-charger.md",
+            "chunk_id": "7ce9c8d5-01a6-4a61-81e6-e7f007dcffef",
+            "score": 0.9473992673992673,
+            "content_head": "# Summary\n彩虹新能源麒麟QC-480超充桩的技术参数与巡检要求运维手册\n\n本手册是彩虹新能源公司麒麟（Qili"
+          },
+          {
+            "knowledge_id": "c621a97a-d869-4b39-b829-79849ec5fa62",
+            "knowledge_title": "tengshe-dashboard.md",
+            "chunk_id": "8ebcbb38-7f06-45c8-a137-9ee65247ac90",
+            "score": 0.9444602272727272,
+            "content_head": "# Summary\n彩虹公司腾蛇 TS-3.0 实时数据大屏平台的性能规格与发布流程说明。\n\n该文档是彩虹公司实时可视化"
+          },
+          {
+            "knowledge_id": "629af3f2-fd80-479c-8ebc-ff3eeb74a710",
+            "knowledge_title": "qilin-charger.md",
+            "chunk_id": "1bd16872-2d6a-49c3-82a9-65facb199f31",
+            "score": 0.9421309872922775,
+            "content_head": "# 麒麟智能充电桩运维手册\n\n麒麟（QilinCharger）是彩虹新能源公司的 800V 超充桩，型号 QC-480。"
+          }
+        ],
+        "raw_keys": [
+          "id",
+          "content",
+          "knowledge_id",
+          "chunk_index",
+          "knowledge_title",
+          "start_at",
+          "end_at",
+          "seq",
+          "score",
+          "match_type",
+          "sub_chunk_id",
+          "metadata",
+          "chunk_type",
+          "parent_chunk_id",
+          "image_info",
+          "knowledge_filename",
+          "knowledge_source",
+          "knowledge_channel",
+          "chunk_metadata",
+          "matched_content",
+          "knowledge_description",
+          "knowledge_base_id",
+          "source_locators"
+        ]
+      },
+      "scope_leak": []
+    },
+    "T07_cross_kb_isolation": {
+      "desc": "跨知识库隔离（未绑定embedding的KB）",
+      "request": {
+        "knowledge_base_ids": [
+          "41bb0d2c-3a2a-4026-b8a7-6beda450619c"
+        ],
+        "match_count": 5,
+        "query": "设备的最大吞吐量是多少"
+      },
+      "response": {
+        "count": 0,
+        "results": [],
+        "raw_keys": []
+      },
+      "scope_leak": []
+    },
+    "T08_tag_plus_doc": {
+      "desc": "标签+文档同时限定",
+      "request": {
+        "knowledge_base_ids": [
+          "aa41de00-84b9-47d6-95e0-7c1128d431ad"
+        ],
+        "knowledge_ids": [
+          "cafb524d-4beb-45f7-955f-a0ec8f991469",
+          "629af3f2-fd80-479c-8ebc-ff3eeb74a710"
+        ],
+        "match_count": 5,
+        "mentioned_items": [
+          {
+            "id": "8038b989-be39-4c97-97ea-775fd4eb0924",
+            "name": "数据库",
+            "type": "tag",
+            "kb_id": "aa41de00-84b9-47d6-95e0-7c1128d431ad"
+          }
+        ],
+        "query": "设备的最大吞吐量是多少"
+      },
+      "response": {
+        "count": 1,
+        "results": [
+          {
+            "knowledge_id": "cafb524d-4beb-45f7-955f-a0ec8f991469",
+            "knowledge_title": "kunlun-db.md",
+            "chunk_id": "9986a52e-982d-43e9-8e82-189d58c422b2",
+            "score": 0.9999999999999998,
+            "content_head": "# Summary\n昆仑分布式数据库 KL-9.2 的关键运维参数与脑裂应急处理规范。\n\n该文档是昆仑（KunlunDB"
+          }
+        ],
+        "raw_keys": [
+          "id",
+          "content",
+          "knowledge_id",
+          "chunk_index",
+          "knowledge_title",
+          "start_at",
+          "end_at",
+          "seq",
+          "score",
+          "match_type",
+          "sub_chunk_id",
+          "metadata",
+          "chunk_type",
+          "parent_chunk_id",
+          "image_info",
+          "knowledge_filename",
+          "knowledge_source",
+          "knowledge_channel",
+          "matched_content",
+          "knowledge_description",
+          "knowledge_base_id"
+        ]
+      },
+      "scope_leak": []
+    },
+    "T08b_tag_only": {
+      "desc": "仅标签限定",
+      "request": {
+        "knowledge_base_ids": [
+          "aa41de00-84b9-47d6-95e0-7c1128d431ad"
+        ],
+        "match_count": 5,
+        "mentioned_items": [
+          {
+            "id": "8038b989-be39-4c97-97ea-775fd4eb0924",
+            "name": "数据库",
+            "type": "tag",
+            "kb_id": "aa41de00-84b9-47d6-95e0-7c1128d431ad"
+          }
+        ],
+        "query": "设备的最大吞吐量是多少"
+      },
+      "response": {
+        "count": 1,
+        "results": [
+          {
+            "knowledge_id": "cafb524d-4beb-45f7-955f-a0ec8f991469",
+            "knowledge_title": "kunlun-db.md",
+            "chunk_id": "9986a52e-982d-43e9-8e82-189d58c422b2",
+            "score": 0.9999999999999998,
+            "content_head": "# Summary\n昆仑分布式数据库 KL-9.2 的关键运维参数与脑裂应急处理规范。\n\n该文档是昆仑（KunlunDB"
+          }
+        ],
+        "raw_keys": [
+          "id",
+          "content",
+          "knowledge_id",
+          "chunk_index",
+          "knowledge_title",
+          "start_at",
+          "end_at",
+          "seq",
+          "score",
+          "match_type",
+          "sub_chunk_id",
+          "metadata",
+          "chunk_type",
+          "parent_chunk_id",
+          "image_info",
+          "knowledge_filename",
+          "knowledge_source",
+          "knowledge_channel",
+          "matched_content",
+          "knowledge_description",
+          "knowledge_base_id"
+        ]
+      },
+      "scope_leak": []
+    },
+    "T09_disable": {
+      "doc_id": "fe71a066-4284-45f9-a7ff-8c17316f15e7",
+      "before_disable": {
+        "count": 4,
+        "hit": true
+      },
+      "after_disable_scoped": {
+        "count": 3,
+        "results": [
+          {
+            "knowledge_id": "fe71a066-4284-45f9-a7ff-8c17316f15e7",
+            "knowledge_title": "zz-disable-test.md",
+            "chunk_id": "642c1ac1-d8f1-4abe-b4e0-8765b8bcba9a",
+            "score": 0.9951612903225807,
+            "content_head": "# 独角兽测试文档\n\n独角兽协议端口号是 65001，仅用于停用行为测试。\n"
+          },
+          {
+            "knowledge_id": "cafb524d-4beb-45f7-955f-a0ec8f991469",
+            "knowledge_title": "kunlun-db.md",
+            "chunk_id": "9986a52e-982d-43e9-8e82-189d58c422b2",
+            "score": 0.9403218283582089,
+            "content_head": "# Summary\n昆仑分布式数据库 KL-9.2 的关键运维参数与脑裂应急处理规范。\n\n该文档是昆仑（KunlunDB"
+          },
+          {
+            "knowledge_id": "629af3f2-fd80-479c-8ebc-ff3eeb74a710",
+            "knowledge_title": "qilin-charger.md",
+            "chunk_id": "1bd16872-2d6a-49c3-82a9-65facb199f31",
+            "score": 0.9277896233120112,
+            "content_head": "# 麒麟智能充电桩运维手册\n\n麒麟（QilinCharger）是彩虹新能源公司的 800V 超充桩，型号 QC-480。"
+          }
+        ],
+        "raw_keys": [
+          "id",
+          "content",
+          "knowledge_id",
+          "chunk_index",
+          "knowledge_title",
+          "start_at",
+          "end_at",
+          "seq",
+          "score",
+          "match_type",
+          "sub_chunk_id",
+          "metadata",
+          "chunk_type",
+          "parent_chunk_id",
+          "image_info",
+          "knowledge_filename",
+          "knowledge_source",
+          "knowledge_channel",
+          "chunk_metadata",
+          "matched_content",
+          "knowledge_description",
+          "knowledge_base_id",
+          "source_locators"
+        ]
+      },
+      "after_disable_full": {
+        "count": 3,
+        "hit": true
+      }
+    },
+    "T10_stable_ids": {
+      "chunk_ids_repeatable": true,
+      "fields": [
+        "id",
+        "content",
+        "knowledge_id",
+        "chunk_index",
+        "knowledge_title",
+        "start_at",
+        "end_at",
+        "seq",
+        "score",
+        "match_type",
+        "sub_chunk_id",
+        "metadata",
+        "chunk_type",
+        "parent_chunk_id",
+        "image_info",
+        "knowledge_filename",
+        "knowledge_source",
+        "knowledge_channel",
+        "chunk_metadata",
+        "matched_content",
+        "knowledge_description",
+        "knowledge_base_id",
+        "source_locators"
+      ]
+    }
+  }
+}
