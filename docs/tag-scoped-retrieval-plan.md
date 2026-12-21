@@ -97,7 +97,36 @@ async def weknora_search(query: str, match_count: int = 5,
    - 问一个标签外的问题 → 确认不传 tags、全库检索正常
    - 关掉 `WEKNORA_TAGS_ENABLED` → 行为回到纯全库
 
-## 6. 明确不做（V1 范围外）
+## 5.5 存量行为不变性保证
+
+两种分支的明确行为（2026-12-19 与需求方确认）：
+
+| 分支 | 范围 | 搜索模式 | 与现业务关系 |
+|---|---|---|---|
+| Agent 不传 tags | 全库 | 混合 | **完全等于现状**，请求体不变 |
+| Agent 传 tags | 标签文档集 | 混合（同模式） | 新增，仅 Agent 判断领域明显匹配时触发 |
+
+tags 改变的是检索**范围**而非搜索**模式**（混合检索两个分支都用）。三重保障：
+
+1. SYSTEM_PROMPT 约束「拿不准就不要传 tags」——默认走存量模式
+2. 参数完全可选（`tags: list[str] | None = None`），None 时不组装 mentioned_items
+3. 总开关 `WEKNORA_TAGS_ENABLED=false` 时不注入标签，Agent 感知不到该参数
+
+## 6. 搜索模式兼容性（2026-12-19 实测）
+
+标签限定与搜索模式**正交**——标签解析发生在召回之前（tag → 文档 ID 集合，
+SQL 层 `WHERE knowledge_id IN (...)`），与向量/关键词匹配方式随意组合。
+已实测：混合 ✅ / 纯关键词 ✅ / 纯向量 ✅ / +rerank ✅。
+
+注意：
+1. 标签限定路径自动放宽召回阈值（`DisableRecallThresholds=true`），无需额外配置
+2. `mentioned_items` 中 `(tag_id, kb_id)` 必须成对正确（标签按 KB 隔离）
+3. `rerank` 参数是 RerankOptions 对象（`{}`），传布尔会 400；本工具不使用该字段
+4. 跨 KB 检索要求同一 embedding 模型（WeKnora 既有约束）
+
+因此工具实现保持默认混合检索即可，tags 参数不引入模式切换。
+
+## 7. 明确不做（V1 范围外）
 
 - 前端标签多选框（显式指定标签给 Agent）
 - chunk 级标签过滤（WeKnora 文档型 KB 的 chunk tag_id 实际为空，FAQ 才用）
