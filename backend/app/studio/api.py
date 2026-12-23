@@ -3,7 +3,7 @@ import asyncio
 import json
 import logging
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, File, Form, HTTPException, Query, UploadFile
 from pydantic import BaseModel
 
 from ..config import settings, RAG_ENABLED, TRACE_ENABLED
@@ -11,10 +11,12 @@ from ..document_intelligence.database import get_session, init_schema
 from ..document_intelligence.governance_services import CategoryService
 from ..weknora_client import WeKnoraClient
 from . import observability, service
+from .sso import router as sso_router
 
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/studio", tags=["studio"])
+router.include_router(sso_router)
 
 _client: WeKnoraClient | None = None
 
@@ -153,6 +155,27 @@ async def document_preview(document_id: str):
                             "content": (c.get("content") or "")[:2000]} for c in ordered]}
     finally:
         s.close()
+
+
+# ---------- 文档上传（BFF 转发 WeKnora，免登录） ----------
+
+@router.post("/documents/upload")
+async def upload_document(kb_id: str = Form(...), file: UploadFile = File(...)):
+    content = await file.read()
+    if len(content) > 50 * 1024 * 1024:
+        raise HTTPException(400, "文件超过 50MB 上限")
+    fname = file.filename or "upload.md"
+    try:
+        resp = await get_client()._client.post(
+            f"{get_client().base_url}/knowledge-bases/{kb_id}/knowledge/file",
+            files={"file": (fname, content)},
+            data={"fileName": fname},
+        )
+    except Exception as e:
+        raise HTTPException(502, f"WeKnora 上传失败: {e}")
+    if resp.status_code != 200:
+        raise HTTPException(resp.status_code, f"WeKnora 返回 {resp.status_code}: {resp.text[:200]}")
+    return resp.json()
 
 
 # ---------- Issues ----------

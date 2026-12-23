@@ -21,7 +21,12 @@ export default function SettingsPage() {
       </Card>
       <Card size="small" title="高级入口（原生管理界面）" style={{ marginBottom: 14 }}>
         <Space direction="vertical">
-          {ctx?.links?.langfuse && <a href={ctx.links.langfuse} target="_blank" rel="noreferrer">Langfuse 完整管理界面 ↗</a>}
+          {ctx?.links?.langfuse && (
+            <>
+              <a href="/api/studio/langfuse/sso">Langfuse 管理界面（自动登录）↗</a>
+              <Typography.Text type="secondary" style={{ fontSize: 12 }}>首次点击自动写入登录态</Typography.Text>
+            </>
+          )}
           <a href={`http://${window.location.hostname}:8063`} target="_blank" rel="noreferrer">WeKnora 管理界面 ↗</a>
         </Space>
       </Card>

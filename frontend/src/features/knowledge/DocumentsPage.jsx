@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Button, Input, Select, Table, Tag, Typography } from 'antd'
-import { RefreshCw, Upload } from 'lucide-react'
+import { Button, Input, Select, Table, Tag, Typography, Upload, message } from 'antd'
+import { RefreshCw, Upload as UploadIcon } from 'lucide-react'
 import { studio } from '../../services/studio.js'
 import { di } from '../../services/di.js'
 import { useUIStore } from '../../stores/ui.js'
@@ -81,9 +81,24 @@ export default function DocumentsPage() {
                   options={[{ value: '', label: '全部状态' }, { value: 'enabled', label: '已启用' }, { value: 'disabled', label: '已停用' }]} />
           <Button icon={<RefreshCw size={13} />} onClick={() => { di.sync().then(refetch) }} loading={isFetching}>同步 WeKnora</Button>
           <Typography.Text type="secondary" style={{ fontSize: 12 }}>共 {rows.length} 份</Typography.Text>
-          <Tooltip title="上传文档请使用 WeKnora 管理界面（保持单一可信来源）">
-            <Button icon={<Upload size={13} />} href={`http://${window.location.hostname}:8063`} target="_blank">上传（WeKnora）</Button>
-          </Tooltip>
+          <Upload
+            showUploadList={false}
+            customRequest={async ({ file, onSuccess, onError }) => {
+              const fd = new FormData()
+              fd.append('file', file)
+              try {
+                const resp = await fetch(`/api/studio/documents/upload?kb_id=${kbId}`, {
+                  method: 'POST', body: fd, headers: { 'X-DI-Token': localStorage.getItem('di_token') || '' },
+                })
+                if (!resp.ok) throw new Error(`HTTP ${resp.status}`)
+                onSuccess()
+                message.success(`${file.name} 已上传，解析完成后请点击「同步 WeKnora」`)
+                setTimeout(() => di.sync().then(refetch), 1500)
+              } catch (e) { onError(e); message.error('上传失败: ' + e.message) }
+            }}
+          >
+            <Button icon={<UploadIcon size={13} />}>上传文档</Button>
+          </Upload>
         </div>
         <Table rowKey="document_id" columns={columns} dataSource={rows} loading={isLoading}
                pagination={{ pageSize: 15, showTotal: (t) => `共 ${t} 条` }} size="middle" />
