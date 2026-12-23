@@ -8,6 +8,7 @@ import remarkGfm from 'remark-gfm'
 import { chat as chatApi } from '../../services/studio.js'
 import { chatStream } from '../../services/client.js'
 import { studio } from '../../services/studio.js'
+import TraceView from '../developer/TraceView.jsx'
 import { useUIStore } from '../../stores/ui.js'
 
 export default function ChatWorkspace() {
@@ -235,6 +236,7 @@ function ChatIntro({ ctx, onPick }) {
 
 export function MessageItem({ msg, sessionId, onOpenContext, streaming, events }) {
   const [copied, setCopied] = useState(false)
+  const [traceOpen, setTraceOpen] = useState(false)
   const isUser = msg.role === 'user'
   const runCtxReady = !!(msg.assistantMsgId && sessionId)
 
@@ -287,7 +289,12 @@ export function MessageItem({ msg, sessionId, onOpenContext, streaming, events }
           </div>
         )}
         {msg.trace_url && !msg.pending && (
-          <a className="trace-link-v2" href={msg.trace_url} target="_blank" rel="noreferrer">🔍 Langfuse 完整 Trace ↗</a>
+          <div className="trace-inline-wrap">
+            <button className="trace-inline-toggle" onClick={() => setTraceOpen(!traceOpen)}>
+              🔍 {traceOpen ? '收起执行 Trace' : '展开执行 Trace'}（站内查看，无需跳转）
+            </button>
+            {traceOpen && <TraceView traceId={msg.trace_url.split('/').pop()} compact />}
+          </div>
         )}
       </div>
     </div>

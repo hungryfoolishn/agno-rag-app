@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Alert, Button, Space, Spin, Table, Tag, Typography } from 'antd'
 import { studio } from '../../services/studio.js'
+import { TraceNode } from './TraceView.jsx'
 
 export function TracesPage() {
   const nav = useNavigate()
@@ -44,29 +45,6 @@ export function TraceDetailPage() {
   if (!data?.found) return <Alert type="info" message="Trace 不存在或已过期" style={{ margin: 24 }} />
   const t = data.trace
 
-  function Node({ o, depth = 0 }) {
-    const [open, setOpen] = useState(depth < 1)
-    const latency = o.latency != null ? `${Number(o.latency).toFixed(2)}s` : ''
-    return (
-      <div style={{ paddingLeft: depth * 18 }}>
-        <div className="trace-node">
-          <span className="trace-caret" onClick={() => setOpen(!open)}>{(o.children || []).length ? (open ? '▾' : '▸') : '·'}</span>
-          <Tag color={o.type === 'GENERATION' ? 'blue' : o.type === 'TOOL' ? 'green' : 'default'} style={{ fontSize: 11 }}>{o.type}</Tag>
-          <b style={{ fontSize: 13 }}>{o.name}</b>
-          {latency && <span className="muted tiny"> {latency}</span>}
-          {o.usage?.total && <span className="muted tiny"> tokens {o.usage.total}</span>}
-        </div>
-        {open && (
-          <div style={{ paddingLeft: 20 }}>
-            {o.input != null && <div className="trace-io"><span className="muted tiny">输入</span><pre className="evidence-content">{JSON.stringify(o.input, null, 1)?.slice(0, 600)}</pre></div>}
-            {o.output != null && <div className="trace-io"><span className="muted tiny">输出</span><pre className="evidence-content">{JSON.stringify(o.output, null, 1)?.slice(0, 600)}</pre></div>}
-            {(o.children || []).map((c) => <Node key={c.id} o={c} depth={depth + 1} />)}
-          </div>
-        )}
-      </div>
-    )
-  }
-
   return (
     <div style={{ padding: 16 }}>
       <Space style={{ marginBottom: 12 }}>
@@ -81,7 +59,7 @@ export function TraceDetailPage() {
       <div className="kv"><span className="k">延迟</span><span>{t.latency ?? '—'}s</span></div>
       <Typography.Text strong style={{ display: 'block', margin: '12px 0 6px' }}>执行树（真实记录节点）</Typography.Text>
       {(t.observation_tree || []).length
-        ? t.observation_tree.map((o) => <Node key={o.id} o={o} />)
+        ? t.observation_tree.map((o) => <TraceNode key={o.id} o={o} />)
         : <Typography.Text type="secondary">暂无观测节点</Typography.Text>}
     </div>
   )
