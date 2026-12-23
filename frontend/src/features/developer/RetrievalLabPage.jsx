@@ -135,7 +135,10 @@ export default function RetrievalLabPage() {
         <Button onClick={runSingle} loading={running}>🔍 执行</Button>
         <Button type="primary" onClick={compareA} loading={running}>A: Native vs Profile</Button>
         <Button onClick={compareB} loading={running}>B: 发布 vs 草稿</Button>
-        <Button onClick={compareC} loading={running} disabled={!fromRun}>C: 历史 vs 当前</Button>
+        <Button onClick={() => {
+          if (!fromRun) { toast.info('C 对比需要历史快照：请先在 Chat 打开一条回答 → 执行过程 → 「在检索实验室打开」，即可自动带入历史执行'); return }
+          compareC()
+        }} loading={running}>C: 历史 vs 当前</Button>
         {fromRun && <Tag color="blue">已载入历史快照 {fromRun.id.slice(0, 8)}…</Tag>}
       </Space>
       {compare ? (
