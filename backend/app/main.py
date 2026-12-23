@@ -1,4 +1,5 @@
 """FastAPI 入口：SSE 流式对话 + 会话管理。"""
+import asyncio
 import inspect
 import json
 import logging
@@ -21,6 +22,11 @@ logger = logging.getLogger(__name__)
 store: SessionStore | None = None
 
 
+def get_studio_session():
+    from .document_intelligence.database import get_session
+    return get_session()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     global store
@@ -29,9 +35,13 @@ async def lifespan(app: FastAPI):
         try:
             from .document_intelligence.database import init_schema
             init_schema()
-            logger.info("Document Intelligence schema ready")
+            from .document_intelligence.database import get_engine, init_schema
+            from .document_intelligence.models import Base
+            init_schema()
+            Base.metadata.create_all(get_engine())
+            logger.info("Document Intelligence + Studio schema ready")
         except Exception as e:
-            logger.error("DI init failed (DI features degraded): %s", e)
+            logger.error("DI/Studio init failed: %s", e)
     yield
     tracing.flush()
 
@@ -41,6 +51,10 @@ if di_config.DI_ENABLED:
     from .document_intelligence.api import router as di_router
 
     app.include_router(di_router)
+
+from .studio.api import router as studio_router
+
+app.include_router(studio_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -87,6 +101,16 @@ async def get_messages(session_id: str):
     return store.get_messages(session_id)
 
 
+class RenameBody(BaseModel):
+    title: str
+
+
+@app.post("/api/sessions/{session_id}/rename")
+async def rename_session(session_id: str, body: RenameBody):
+    store.rename_session(session_id, body.title)
+    return {"ok": True}
+
+
 @app.delete("/api/sessions/{session_id}")
 async def delete_session(session_id: str):
     store.delete_session(session_id)
@@ -98,6 +122,11 @@ async def chat_stream(req: ChatRequest):
     session_id = store.ensure_session(req.session_id)
 
     async def event_gen():
+        extra_q: asyncio.Queue = asyncio.Queue()
+
+        def emit(ev: dict):
+            extra_q.put_nowait(ev if isinstance(ev, str) else json.dumps(ev, ensure_ascii=False))
+
         with tracing.root_span("chat", req.message, session_id=session_id) as _root:
             tracing.set_session_id(session_id)
             with tracing.generation("agno-agent", settings.llm_model, req.message) as gen:
@@ -105,8 +134,10 @@ async def chat_stream(req: ChatRequest):
                     "citations": [],
                     "rag_error": None,
                     "kb_ids": settings.weknora_kb_ids or None,
+                    "emit": emit,
                 }
                 rag_ctx.set(ctx)
+                emit({"type": "run_started", "query": req.message})
                 agent = build_agent(session_id, rag=req.rag_enabled)
                 full_text = ""
 
@@ -118,6 +149,8 @@ async def chat_stream(req: ChatRequest):
                         stream = await stream
                     last_event = None
                     async for event in stream:
+                        while not extra_q.empty():
+                            yield "data: " + extra_q.get_nowait() + "\n\n"
                         last_event = event
                         evt_type = getattr(event, "event", "") or type(event).__name__
                         content = getattr(event, "content", None)
@@ -150,8 +183,8 @@ async def chat_stream(req: ChatRequest):
                     if trace_url:
                         yield sse({"type": "trace_url", "url": trace_url})
 
-                    store.add_message(session_id, "user", req.message)
-                    store.add_message(
+                    user_msg_id = store.add_message(session_id, "user", req.message)
+                    assistant_msg_id = store.add_message(
                         session_id,
                         "assistant",
                         full_text,
@@ -159,7 +192,47 @@ async def chat_stream(req: ChatRequest):
                         trace_url=trace_url,
                     )
                     store.set_title_if_default(session_id, req.message)
+                    # Run Snapshot（不可变执行事实）
+                    run_id = None
+                    try:
+                        from .studio import service as studio_svc
+                        lr = ctx.get("last_result") or {}
+                        snapshot = {
+                            "session_id": session_id,
+                            "user_message_id": user_msg_id,
+                            "assistant_message_id": assistant_msg_id,
+                            "trace_url": trace_url or "",
+                            "trace_id": (trace_url or "").rsplit("/", 1)[-1],
+                            "status": "completed",
+                            "original_query": req.message,
+                            "requested_mode": lr.get("plan", {}).get("requested_mode"),
+                            "effective_mode": lr.get("plan", {}).get("effective_mode"),
+                            "scope_kb_ids": lr.get("plan", {}).get("scope", {}).get("kb_ids") or [],
+                            "candidates": lr.get("plan", {}).get("candidates") or [],
+                            "evidences": [
+                                {"chunk_id": e.get("chunk_id"), "knowledge_id": e.get("knowledge_id"),
+                                 "knowledge_title": e.get("knowledge_title"), "score": e.get("score"),
+                                 "citation_no": e.get("citation_no"),
+                                 "content_head": (e.get("content") or "")[:300]}
+                                for e in (lr.get("evidences") or [])],
+                            "citations": citations or [],
+                            "diagnostics": lr.get("diagnostics") or {},
+                            "elapsed_ms": lr.get("elapsed_ms") or {},
+                            "answer_text": full_text,
+                            "fallback_reason": (lr.get("diagnostics") or {}).get("degraded_reason"),
+                        }
+                        s2 = get_studio_session()
+                        try:
+                            run_id = await asyncio.to_thread(studio_svc.save_run_snapshot, s2, snapshot)
+                        finally:
+                            s2.close()
+                    except Exception as snap_err:
+                        logger.warning("run snapshot failed: %s", snap_err)
                     tracing.update(_root, output=full_text or None)
+                    if run_id:
+                        yield sse({"type": "run_completed", "run_id": run_id,
+                                   "user_message_id": user_msg_id,
+                                   "assistant_message_id": assistant_msg_id})
                     yield sse({"type": "done"})
                 except Exception as e:
                     logger.exception("chat stream error")

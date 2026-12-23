@@ -32,9 +32,12 @@ async def weknora_search(query: str, match_count: int = 5) -> str:
     """在知识库中检索与 query 相关的文档片段（带引用编号）。
 
     DI_ENABLED 时走检索编排器（native/tag_scoped/profile_scoped/profile_augmented），
-    否则退回 knowledge-search 全库检索。"""
+    否则退回 knowledge-search 全库检索。检索开始/结束通过 ctx["emit"] 推送真实 SSE 事件。"""
     ctx = rag_ctx.get()
     top_k = min(match_count or 5, settings.weknora_top_k)
+    emit = (ctx or {}).get("emit")
+    if emit:
+        emit({"type": "retrieval_started", "query": query})
     with tracing.tool_span("weknora_search", query) as span:
         try:
             from .document_intelligence.config import DI_ENABLED, DI_RETRIEVAL_MODE
@@ -53,6 +56,14 @@ async def weknora_search(query: str, match_count: int = 5) -> str:
                     result = await orch.retrieve(s, query,
                                                  requested_mode=RetrievalMode(DI_RETRIEVAL_MODE),
                                                  top_k=top_k)
+                    if ctx is not None:
+                        ctx["last_result"] = result.model_dump(mode="json")
+                    if emit:
+                        emit({"type": "retrieval_completed",
+                              "mode": result.plan.effective_mode,
+                              "status": result.status.value,
+                              "candidates": len(result.plan.candidates),
+                              "evidences": len(result.evidences)})
                 finally:
                     s.close()
                 if ctx is not None:

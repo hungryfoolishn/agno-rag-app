@@ -1,0 +1,26 @@
+[
+ {
+  "workflow": "W1 回答溯源",
+  "result": "run 2e020557 -> evidence -> preview 225 字原文 OK"
+ },
+ {
+  "workflow": "W2 检索诊断",
+  "result": "原问题重执行: SUCCESS 候选 5 OK"
+ },
+ {
+  "workflow": "W3 知识维护闭环",
+  "result": "草稿->发布 v3->索引重建->重检索 SUCCESS OK"
+ },
+ {
+  "workflow": "W4 别名修复+问题闭环",
+  "result": "CASE-0003 OPEN->RESOLVED->CLOSED, 别名生效 hit=False, 回归集=True"
+ },
+ {
+  "workflow": "W5 知识缺失",
+  "result": "不存在产品的查询: status=SUCCESS (不编造)"
+ },
+ {
+  "workflow": "W6 技术分析",
+  "result": "trace 7e040f7f 观测节点 3"
+ }
+]

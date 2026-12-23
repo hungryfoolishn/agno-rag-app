@@ -57,12 +57,20 @@ class SessionStore:
         content: str,
         citations: str | None = None,
         trace_url: str | None = None,
-    ):
+    ) -> int:
         with self._lock, self._conn:
-            self._conn.execute(
+            cur = self._conn.execute(
                 "INSERT INTO messages (session_id, role, content, citations, trace_url, created_at)"
                 " VALUES (?, ?, ?, ?, ?, ?)",
                 (session_id, role, content, citations, trace_url, self._now()),
+            )
+            return cur.lastrowid
+
+    def rename_session(self, session_id: str, title: str):
+        with self._lock, self._conn:
+            self._conn.execute(
+                "UPDATE sessions SET title=?, updated_at=? WHERE id=?",
+                (title.strip()[:60] or "未命名", self._now(), session_id),
             )
             self._conn.execute(
                 "UPDATE sessions SET updated_at=? WHERE id=?", (self._now(), session_id)
