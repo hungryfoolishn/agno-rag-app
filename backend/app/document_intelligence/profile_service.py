@@ -80,6 +80,8 @@ def save_profile(s: Session, document_id: str, profile: DocumentProfile,
     prof.status = profile.status.value if isinstance(profile.status, ProfileStatus) else str(profile.status)
     if profile.category_id:
         prof.category_id = profile.category_id
+    if hasattr(profile, 'attribute_template_id'):
+        prof.payload = dict(prof.payload or {}) | {'attribute_template_id': profile.attribute_template_id}
     prof.draft_updated_at = _now()
     prof.updated_at = prof.draft_updated_at
     s.commit()

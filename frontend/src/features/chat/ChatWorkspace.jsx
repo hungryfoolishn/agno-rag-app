@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Button, Input, Tag, Tooltip, Typography } from 'antd'
+import { Button, Input, Select, Tag, Tooltip, Typography } from 'antd'
 import { Send, Square, Copy, FileText, FileSearch, ThumbsUp, ThumbsDown, PanelRight } from 'lucide-react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
@@ -21,6 +21,7 @@ export default function ChatWorkspace({ ctx, onToggleInspector, inspectorCollaps
   const [events, setEvents] = useState([])
   const [error, setError] = useState(null)
   const [ragEnabled, setRagEnabled] = useState(true)
+  const [mode, setMode] = useState('native')
   const abortRef = useRef(null)
   const bottomRef = useRef(null)
   const messagesRef = useRef([])
@@ -47,6 +48,7 @@ export default function ChatWorkspace({ ctx, onToggleInspector, inspectorCollaps
     enabled: !!sessionId,
   })
 
+  useEffect(() => { if (ctx?.retrieval?.default_mode) setMode(ctx.retrieval.default_mode) }, [ctx?.retrieval?.default_mode])
   useEffect(() => {
     // 仅当用户已在底部时自动滚动
     if (!readingHistory.current) bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -169,7 +171,13 @@ export default function ChatWorkspace({ ctx, onToggleInspector, inspectorCollaps
             RAG {ragEnabled ? 'ON' : 'OFF'}
           </button>
         </Tooltip>
-        <Tag style={{ fontSize: 11 }}>模式 {ctx?.retrieval?.default_mode || '-'}</Tag>
+        <Select size="small" style={{ width: 150 }} value={mode} onChange={setMode}
+                options={[
+                  { value: 'native', label: '原生检索' },
+                  { value: 'tag_scoped', label: '标签限定' },
+                  { value: 'profile_scoped', label: '文档级限定' },
+                  { value: 'profile_augmented', label: '文档级增强' },
+                ]} />
         <span className="muted tiny">知识库 {(ctx?.scope?.kb_ids || []).length} 个</span>
         <Button size="small" icon={<PanelRight size={13} />} style={{ marginLeft: 'auto' }}
                 onClick={() => { inspector.toggleCollapsed() }}>

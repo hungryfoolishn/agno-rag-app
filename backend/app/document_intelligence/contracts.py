@@ -111,6 +111,7 @@ class DocumentProfile(BaseModel):
     summary: str = ""
     example_question_ids: list[str] = []
     attributes: dict[str, Any] = {}
+    attribute_template_id: str | None = None
     status: ProfileStatus = ProfileStatus.DRAFT
     source_status: SourceStatus = SourceStatus.OK
     base_updated_at: str | None = None  # 乐观锁

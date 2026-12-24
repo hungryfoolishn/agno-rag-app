@@ -58,7 +58,7 @@ async def weknora_search(query: str, match_count: int = 5) -> str:
                 try:
                     orch = RetrievalOrchestrator(weknora_client)
                     result = await orch.retrieve(s, query,
-                                                 requested_mode=RetrievalMode(DI_RETRIEVAL_MODE),
+                                                 requested_mode=RetrievalMode((ctx or {}).get("retrieval_mode") or DI_RETRIEVAL_MODE),
                                                  top_k=top_k)
                     if ctx is not None:
                         ctx["last_result"] = result.model_dump(mode="json")
@@ -94,9 +94,12 @@ async def weknora_search(query: str, match_count: int = 5) -> str:
                 return "\n\n".join(parts)
             except Exception as e:
                 logger = __import__("logging").getLogger(__name__)
-                logger.warning("DI 检索失败，降级全库检索: %s", e)
+                logger.warning("DI 检索异常: %s", e)
+                if ctx is not None:
+                    ctx["rag_error"] = f"DI 检索异常: {e}"
+                return f"（知识库检索失败：{e}。请根据你的自身知识回答，不要编造引用。）"
 
-        # 原始路径：knowledge-search 全库检索
+        # 原始路径：仅 DI 未启用时使用
         try:
             hits = await weknora_client.search(
                 query, kb_ids=ctx.get("kb_ids") if ctx else None, match_count=top_k

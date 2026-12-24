@@ -37,11 +37,11 @@ export const patch = (p, body) => request(p, { method: 'PATCH', body: JSON.strin
 export const del = (p) => request(p, { method: 'DELETE' })
 
 /** SSE 流式对话（新事件协议，见 V2 06 文档） */
-export async function chatStream({ sessionId, message, ragEnabled, onEvent, signal }) {
+export async function chatStream({ sessionId, message, ragEnabled, onEvent, signal, ...options }) {
   const resp = await fetch('/api/chat/stream', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ message, session_id: sessionId, rag_enabled: ragEnabled }),
+    body: JSON.stringify({ message, session_id: sessionId, rag_enabled: ragEnabled, retrieval: options.retrieval }),
     signal,
   })
   if (!resp.ok || !resp.body) throw new Error(`后端返回 ${resp.status}`)

@@ -90,7 +90,7 @@ export default function DocumentEditorV2() {
   if (!profile) return <Spin style={{ display: 'block', margin: '80px auto' }} />
   // 动态模板：按用户选择应用（修复 V1 硬编码）
   const templateOptions = templates.map((t) => ({ value: t.id, label: t.name }))
-  const tplId = profile.attribute_template_id || templates[0]?.id
+  const tplId = profile.attribute_template_id || null
   const template = templates.find((t) => t.id === tplId)
   const attrDefs = template?.definitions || []
 
@@ -149,7 +149,7 @@ export default function DocumentEditorV2() {
                 </label>
                 <label style={{ gridColumn: '1 / -1' }}>属性模板（动态应用）
                   <Select style={{ width: '100%' }} value={tplId} options={templateOptions}
-                          onChange={(v) => patch({ attribute_template_id: v })} placeholder="选择模板" />
+                          onChange={(v) => patch({ attribute_template_id: v })} placeholder="（未选择模板）" allowClear />
                 </label>
                 {attrDefs.map((d) => (
                   <label key={d.code}>{d.name}

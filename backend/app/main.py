@@ -64,10 +64,15 @@ app.add_middleware(
 )
 
 
+class RetrievalConfig(BaseModel):
+    mode: str | None = None
+    kb_ids: list[str] | None = None
+
 class ChatRequest(BaseModel):
     message: str
     session_id: str | None = None
     rag_enabled: bool = True
+    retrieval: RetrievalConfig | None = None
 
 
 def sse(event: dict) -> str:
@@ -134,12 +139,14 @@ async def chat_stream(req: ChatRequest):
             with tracing.agent_span("agno-agent") as agent_span:
                 tracker = RunTracker(session_id=session_id, emit=emit)
                 t_token = set_tracker(tracker)
+                retrieval_cfg = req.retrieval or None
                 ctx = {
                     "citations": [],
                     "rag_error": None,
-                    "kb_ids": settings.weknora_kb_ids or None,
+                    "kb_ids": (retrieval_cfg.kb_ids if retrieval_cfg and retrieval_cfg.kb_ids else settings.weknora_kb_ids) or None,
                     "emit": emit,
                     "tracker": tracker,
+                    "retrieval_mode": retrieval_cfg.mode if retrieval_cfg else None,
                 }
                 rag_ctx.set(ctx)
                 emit({"type": "run_started", "query": req.message, "run_id": tracker.run_id})
