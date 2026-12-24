@@ -30,6 +30,10 @@ class RunSnapshot(Base):
     answer_text: Mapped[str] = mapped_column(Text, default="")
     fallback_reason: Mapped[str | None] = mapped_column(String(256), nullable=True)
     error_category: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    observations: Mapped[list] = mapped_column(JSON, default=list)  # 统一观测契约节点
+    first_token_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    model_call_count: Mapped[int] = mapped_column(Integer, default=0)
+    tool_call_count: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[str] = mapped_column(String(40), default="")
 
 

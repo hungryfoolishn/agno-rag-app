@@ -69,6 +69,20 @@ def generation(name: str, model: str, trace_input=None):
         return nullcontext(None)
 
 
+def agent_span(name: str, trace_input=None):
+    """AGENT_RUN 父 span（真实模型 Generation 由 OpenAI drop-in 独立记录）。"""
+    lf = get_lf()
+    if lf is None:
+        from contextlib import nullcontext
+        return nullcontext(None)
+    try:
+        return lf.start_as_current_observation(name=name, as_type="span", input=trace_input)
+    except Exception as e:
+        logger.warning("Langfuse agent_span 失败: %s", e)
+        from contextlib import nullcontext
+        return nullcontext(None)
+
+
 def tool_span(name: str, trace_input=None):
     lf = get_lf()
     if lf is None:

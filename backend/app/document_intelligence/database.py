@@ -59,6 +59,16 @@ def init_schema():
         c.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
         c.commit()
     Base.metadata.create_all(eng)
+    # 增量列迁移（create_all 不会给已存在表加列）
+    from sqlalchemy import text as _text
+    with eng.begin() as c:
+        for ddl in (
+            "ALTER TABLE studio_runs ADD COLUMN IF NOT EXISTS observations JSONB DEFAULT '[]'",
+            "ALTER TABLE studio_runs ADD COLUMN IF NOT EXISTS first_token_ms INTEGER",
+            "ALTER TABLE studio_runs ADD COLUMN IF NOT EXISTS model_call_count INTEGER DEFAULT 0",
+            "ALTER TABLE studio_runs ADD COLUMN IF NOT EXISTS tool_call_count INTEGER DEFAULT 0",
+        ):
+            c.execute(_text(ddl))
     logger.info("DI schema ready (%d tables)", len(ALL_TABLES))
 
 

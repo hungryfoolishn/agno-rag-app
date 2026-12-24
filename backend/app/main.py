@@ -53,6 +53,7 @@ if di_config.DI_ENABLED:
     app.include_router(di_router)
 
 from .studio.api import router as studio_router
+from .observability.run_tracker import RunTracker, set_tracker, reset_tracker
 
 app.include_router(studio_router)
 app.add_middleware(
@@ -129,15 +130,19 @@ async def chat_stream(req: ChatRequest):
 
         with tracing.root_span("chat", req.message, session_id=session_id) as _root:
             tracing.set_session_id(session_id)
-            with tracing.generation("agno-agent", settings.llm_model, req.message) as gen:
+            # AGENT_RUN 父 span（真实模型 Generation 由 OpenAI drop-in 自动产生为独立子节点）
+            with tracing.agent_span("agno-agent") as agent_span:
+                tracker = RunTracker(session_id=session_id, emit=emit)
+                t_token = set_tracker(tracker)
                 ctx = {
                     "citations": [],
                     "rag_error": None,
                     "kb_ids": settings.weknora_kb_ids or None,
                     "emit": emit,
+                    "tracker": tracker,
                 }
                 rag_ctx.set(ctx)
-                emit({"type": "run_started", "query": req.message})
+                emit({"type": "run_started", "query": req.message, "run_id": tracker.run_id})
                 agent = build_agent(session_id, rag=req.rag_enabled)
                 full_text = ""
 
@@ -156,6 +161,7 @@ async def chat_stream(req: ChatRequest):
                         content = getattr(event, "content", None)
                         if evt_type in ("RunContent", "RunContentEvent") and content:
                             full_text += content
+                            tracker.record_first_token()
                             yield sse({"type": "token", "content": content})
                         elif evt_type in ("RunError", "RunErrorEvent"):
                             msg = getattr(event, "content", "") or "模型调用失败"
@@ -172,7 +178,7 @@ async def chat_stream(req: ChatRequest):
                             }
                         except Exception:
                             usage = None
-                    tracing.update(gen, output=full_text or None, usage=usage)
+                    tracing.update(agent_span, output=full_text or None, usage=usage)
 
                     citations = ctx["citations"] or None
                     if ctx.get("rag_error"):
@@ -220,6 +226,10 @@ async def chat_stream(req: ChatRequest):
                             "elapsed_ms": lr.get("elapsed_ms") or {},
                             "answer_text": full_text,
                             "fallback_reason": (lr.get("diagnostics") or {}).get("degraded_reason"),
+                            "observations": tracker.summary()["observations"],
+                            "first_token_ms": tracker.summary()["first_token_ms"],
+                            "model_call_count": tracker.model_calls,
+                            "tool_call_count": tracker.tool_calls,
                         }
                         s2 = get_studio_session()
                         try:
@@ -236,7 +246,7 @@ async def chat_stream(req: ChatRequest):
                     yield sse({"type": "done"})
                 except Exception as e:
                     logger.exception("chat stream error")
-                    tracing.update(gen, output=str(e), level="ERROR")
+                    tracing.update(agent_span, output=str(e), level="ERROR")
                     yield sse({"type": "error", "message": str(e)})
                 finally:
                     tracing.flush()

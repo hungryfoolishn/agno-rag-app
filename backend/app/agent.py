@@ -12,6 +12,8 @@ from agno.db.sqlite import SqliteDb
 from agno.models.openai import OpenAIChat
 
 from . import tracing
+from .observability.model_instrumentation import InstrumentedOpenAIChat
+from .observability.run_tracker import get_current_tracker
 from .config import settings, RAG_ENABLED
 from .weknora_client import WeKnoraClient, WeKnoraError
 
@@ -38,6 +40,8 @@ async def weknora_search(query: str, match_count: int = 5) -> str:
     emit = (ctx or {}).get("emit")
     if emit:
         emit({"type": "retrieval_started", "query": query})
+    tracker = get_current_tracker()
+    tool_obs = tracker.tool_started("weknora_search", {"query": query, "match_count": match_count}) if tracker else None
     with tracing.tool_span("weknora_search", query) as span:
         try:
             from .document_intelligence.config import DI_ENABLED, DI_RETRIEVAL_MODE
@@ -99,6 +103,8 @@ async def weknora_search(query: str, match_count: int = 5) -> str:
             )
         except WeKnoraError as e:
             tracing.update(span, output=str(e), level="ERROR")
+            if tracker and tool_obs is not None:
+                tracker.tool_completed(tool_obs, {"error": str(e)[:300]}, status="FAILED")
             if ctx is not None:
                 ctx["rag_error"] = str(e)
             return f"（知识库检索失败：{e}。请直接根据你的自身知识回答，不要编造引用。）"
@@ -124,6 +130,18 @@ async def weknora_search(query: str, match_count: int = 5) -> str:
 
         parts = [f"[{i}] 来源: {h.knowledge_title}\n{h.content}" for i, h in enumerate(hits, start=1)]
         tracing.update(span, output={"hits": len(hits), "sources": [h.knowledge_title for h in hits]})
+        if tracker and tool_obs is not None:
+            tracker.tool_completed(tool_obs, {
+                "resolved_arguments": {"query": query, "top_k": top_k,
+                                       "kb_ids": (ctx or {}).get("kb_ids")},
+                "weknora_request": {"api": "POST /knowledge-search",
+                                    "knowledge_base_ids": (ctx or {}).get("kb_ids"),
+                                    "match_count": top_k},
+                "weknora_response": {"hits": [{"title": h.knowledge_title, "score": h.score,
+                                               "chunk_id": h.chunk_id,
+                                               "content_head": h.content[:500]} for h in hits]},
+                "returned_to_model": "\n\n".join(parts),
+            })
         return "\n\n".join(parts)
 
 
@@ -131,7 +149,7 @@ def build_agent(session_id: str, rag: bool) -> Agent:
     tools = [weknora_search] if (rag and RAG_ENABLED) else []
     return Agent(
         name="agno-assistant",
-        model=OpenAIChat(
+        model=InstrumentedOpenAIChat(
             id=settings.llm_model,
             base_url=settings.llm_base_url,
             api_key=settings.llm_api_key,

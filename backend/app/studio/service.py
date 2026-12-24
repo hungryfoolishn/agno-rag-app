@@ -57,6 +57,10 @@ def save_run_snapshot(s: Session, data: dict) -> str:
         answer_text=(data.get("answer_text") or "")[:8000],
         fallback_reason=data.get("fallback_reason"),
         error_category=data.get("error_category"),
+        observations=data.get("observations") or [],
+        first_token_ms=data.get("first_token_ms"),
+        model_call_count=data.get("model_call_count") or 0,
+        tool_call_count=data.get("tool_call_count") or 0,
         created_at=_now(),
     )
     s.add(row)

@@ -81,6 +81,7 @@ async def context():
         scope = resolve_scope(s, None, None, "CN")
         return {
             "service": "UR Intelligence Studio",
+            "model": settings.llm_model,
             "links": {
                 "langfuse": settings.langfuse_public_host if TRACE_ENABLED else None,
             },
