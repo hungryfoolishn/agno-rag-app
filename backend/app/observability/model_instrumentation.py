@@ -31,8 +31,11 @@ logger = logging.getLogger(__name__)
 
 
 def _summarize_response(response) -> dict:
-    """从 OpenAI 响应对象提取真实摘要（非流式）。"""
+    """从 OpenAI 响应对象提取真实摘要（支持流式和非流式）。"""
     out = {"provider": "openai-compatible"}
+    if hasattr(response, '__aiter__') or 'Stream' in type(response).__name__:
+        out["streaming"] = True
+        return out
     try:
         choice = response.choices[0]
         out["finish_reason"] = getattr(choice, "finish_reason", None)
@@ -74,9 +77,10 @@ def _instrument(client, is_async: bool):
             try:
                 response = await original(*args, **kwargs)
                 if tracker and obs is not None:
+                    if kwargs.get("stream") and hasattr(response, '__aiter__'):
+                        return _wrap_stream(response, obs, tracker, t0)
                     summary = _summarize_response(response)
                     summary["handshake_ms"] = int((time.time() - t0) * 1000)
-                    summary["streaming"] = bool(kwargs.get("stream"))
                     tracker.model_completed(obs, summary)
                 return response
             except Exception as e:
@@ -125,3 +129,55 @@ class InstrumentedOpenAIChat(OpenAIChat):
         client = LFAsyncOpenAI(**self._get_client_params())
         self.async_client = _instrument(client, is_async=True)
         return self.async_client
+
+
+async def _wrap_stream(stream, obs, tracker, t0):
+    """包装 AsyncStream，消费中收集 tool_calls 和 usage，流耗尽后更新 observation。"""
+    collected_text = []
+    collected_tool_calls = {}
+    finish_reason = None
+    usage = None
+    first_chunk_time = None
+    async for chunk in stream:
+        if first_chunk_time is None:
+            first_chunk_time = time.time()
+            tracker.record_first_token()
+        try:
+            if chunk.choices:
+                delta = chunk.choices[0].delta
+                if delta and delta.content:
+                    collected_text.append(delta.content)
+                if delta and delta.tool_calls:
+                    for tc in delta.tool_calls:
+                        idx = tc.index if hasattr(tc, 'index') else 0
+                        if idx not in collected_tool_calls:
+                            collected_tool_calls[idx] = {"id": "", "name": "", "arguments": ""}
+                        if hasattr(tc, 'id') and tc.id:
+                            collected_tool_calls[idx]["id"] = tc.id
+                        fn = getattr(tc, 'function', None)
+                        if fn:
+                            if fn.name:
+                                collected_tool_calls[idx]["name"] = fn.name
+                            if fn.arguments:
+                                collected_tool_calls[idx]["arguments"] += fn.arguments
+                if chunk.choices[0].finish_reason:
+                    finish_reason = chunk.choices[0].finish_reason
+            if hasattr(chunk, 'usage') and chunk.usage:
+                usage = {"input": getattr(chunk.usage, "prompt_tokens", None),
+                         "output": getattr(chunk.usage, "completion_tokens", None),
+                         "total": getattr(chunk.usage, "total_tokens", None)}
+        except Exception:
+            pass
+        yield chunk
+    tool_calls_list = [v for k, v in sorted(collected_tool_calls.items())]
+    summary = {
+        "provider": "openai-compatible", "streaming": True,
+        "handshake_ms": int((time.time() - t0) * 1000),
+        "first_chunk_ms": int((first_chunk_time - t0) * 1000) if first_chunk_time else None,
+        "content_length": sum(len(t) for t in collected_text),
+        "content_preview": "".join(collected_text)[:500],
+        "finish_reason": finish_reason, "usage": usage,
+    }
+    if tool_calls_list:
+        summary["tool_calls"] = tool_calls_list
+    tracker.end_observation(obs, output=summary, usage=usage)

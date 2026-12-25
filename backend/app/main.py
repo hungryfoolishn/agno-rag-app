@@ -185,6 +185,9 @@ async def chat_stream(req: ChatRequest):
                             }
                         except Exception:
                             usage = None
+                    # Drain late events from _wrap_stream / tool_completed
+                    while not extra_q.empty():
+                        yield "data: " + extra_q.get_nowait() + "\n\n"
                     tracing.update(agent_span, output=full_text or None, usage=usage)
 
                     citations = ctx["citations"] or None

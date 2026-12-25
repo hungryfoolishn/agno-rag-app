@@ -40,7 +40,15 @@ async def weknora_search(query: str, match_count: int = 5) -> str:
     emit = (ctx or {}).get("emit")
     if emit:
         emit({"type": "retrieval_started", "query": query})
-    tracker = get_current_tracker()
+    tracker = None
+    try:
+        _t = (ctx or {}).get("tracker")
+        if _t:
+            tracker = _t
+    except Exception:
+        pass
+    if tracker is None:
+        tracker = get_current_tracker()
     tool_obs = tracker.tool_started("weknora_search", {"query": query, "match_count": match_count}) if tracker else None
     with tracing.tool_span("weknora_search", query) as span:
         try:
