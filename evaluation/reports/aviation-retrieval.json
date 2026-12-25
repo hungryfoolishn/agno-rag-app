@@ -1,0 +1,129 @@
+[
+ {
+  "query": "非自愿退票手续费怎么算？",
+  "status": "SUCCESS",
+  "chan": [
+   "keyword",
+   "summary"
+  ],
+  "top3": [
+   {
+    "title": "customer-service-sop.md",
+    "score": 0.0081,
+    "reasons": [
+     "关键词命中: 非自愿退票"
+    ]
+   },
+   {
+    "title": "ticket-refund-policy.md",
+    "score": 0.0081,
+    "reasons": [
+     "关键词命中: 非自愿退票",
+     "摘要排名第一"
+    ]
+   },
+   {
+    "title": "ticket-rebooking-rules.md",
+    "score": 0.0032,
+    "reasons": [
+     "摘要相似 0.64"
+    ]
+   }
+  ]
+ },
+ {
+  "query": "自愿退票和病退有什么区别？",
+  "status": "SUCCESS",
+  "chan": [
+   "keyword",
+   "summary"
+  ],
+  "top3": [
+   {
+    "title": "customer-service-sop.md",
+    "score": 0.0082,
+    "reasons": [
+     "关键词命中: 自愿退票,病退",
+     "摘要排名第一"
+    ]
+   },
+   {
+    "title": "ticket-refund-policy.md",
+    "score": 0.0081,
+    "reasons": [
+     "关键词命中: 自愿退票,病退"
+    ]
+   },
+   {
+    "title": "ticket-rebooking-rules.md",
+    "score": 0.0032,
+    "reasons": [
+     "摘要相似 0.54"
+    ]
+   }
+  ]
+ },
+ {
+  "query": "净票款怎么计算？",
+  "status": "SUCCESS",
+  "chan": [
+   "keyword",
+   "summary"
+  ],
+  "top3": [
+   {
+    "title": "ticket-cohort-analysis.md",
+    "score": 0.0081,
+    "reasons": [
+     "关键词命中: 净票款"
+    ]
+   },
+   {
+    "title": "settlement-reconciliation.md",
+    "score": 0.0033,
+    "reasons": [
+     "摘要相似 0.66",
+     "摘要排名第一"
+    ]
+   },
+   {
+    "title": "ticket-rebooking-rules.md",
+    "score": 0.0032,
+    "reasons": [
+     "摘要相似 0.59"
+    ]
+   }
+  ]
+ },
+ {
+  "query": "BSP 结算周期是多久？",
+  "status": "SUCCESS",
+  "chan": [
+   "summary"
+  ],
+  "top3": [
+   {
+    "title": "settlement-reconciliation.md",
+    "score": 0.0033,
+    "reasons": [
+     "摘要相似 0.51",
+     "摘要排名第一"
+    ]
+   },
+   {
+    "title": "carrier-management.md",
+    "score": 0.0032,
+    "reasons": [
+     "摘要相似 0.49"
+    ]
+   },
+   {
+    "title": "customer-service-sop.md",
+    "score": 0.0032,
+    "reasons": [
+     "摘要相似 0.46"
+    ]
+   }
+  ]
+ }
+]
